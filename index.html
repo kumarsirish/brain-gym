@@ -119,6 +119,31 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
+  <!-- ================= LOGIN GATE (Email Entry) ================= -->
+  <div id="login-gate" class="fixed inset-0 z-50 bg-cream flex items-center justify-center p-4">
+    <div class="warm-card rounded-3xl p-8 max-w-md w-full text-center space-y-5">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-sageLight border-2 border-sage/30 flex items-center justify-center text-3xl">
+        🌿
+      </div>
+      <h2 class="font-serif text-2xl font-bold text-navy">Welcome to Brain Gym</h2>
+      <p class="text-navy/80">Enter your email to begin. Your streaks, scores, and progress will be saved under this email.</p>
+      <input
+        id="login-email-input"
+        type="email"
+        autocomplete="email"
+        placeholder="you@example.com"
+        onkeydown="if(event.key==='Enter') submitLoginEmail()"
+        class="w-full px-5 py-3.5 rounded-2xl bg-white border-2 border-navy/25 text-center text-lg text-navy placeholder:text-navy/35 focus:border-sage"
+      />
+      <p id="login-error" class="hidden text-amberWarm font-semibold text-sm"></p>
+      <button onclick="submitLoginEmail()" class="w-full py-3.5 rounded-2xl bg-sage text-white font-bold text-lg hover:opacity-95 transition">
+        Continue →
+      </button>
+    </div>
+  </div>
+
+  <div id="app-shell" class="hidden">
+
   <!-- ================= HEADER & NAVIGATION ================= -->
   <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b-2 border-softBorder shadow-sm">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3">
@@ -138,6 +163,11 @@
 
         <!-- Right side: Total Score Pill + Accessible Font Size Controls -->
         <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+          <div class="flex items-center gap-1.5 bg-creamDark px-3 py-1.5 rounded-2xl border border-softBorder" id="user-info-chip">
+            <span class="text-xs sm:text-sm text-navy/70 font-medium truncate max-w-[140px]" id="user-info-email"></span>
+            <button onclick="logoutUser()" class="text-xs font-bold text-amberWarm hover:underline">Switch</button>
+          </div>
+
           <div class="flex items-center gap-1.5 bg-amberLight px-3.5 py-1.5 rounded-2xl border-2 border-amberWarm/30" aria-label="Total Score">
             <span class="text-base">⭐</span>
             <span class="text-xs sm:text-sm font-semibold text-navy/80 hidden sm:inline">Score:</span>
@@ -182,6 +212,9 @@
         </button>
         <button onclick="navigateTo('progress')" data-nav="progress" class="nav-btn shrink-0 px-4 py-2 rounded-xl font-semibold text-sm sm:text-base transition-all border-2">
           📊 Progress & Habits
+        </button>
+        <button onclick="navigateTo('admin')" data-nav="admin" id="nav-admin-btn" class="hidden nav-btn shrink-0 px-4 py-2 rounded-xl font-semibold text-sm sm:text-base transition-all border-2">
+          🛡️ Admin
         </button>
       </nav>
     </div>
@@ -773,6 +806,38 @@
       </div>
     </section>
 
+    <!-- ======== VIEW 8: ADMIN DASHBOARD ======== -->
+    <section id="view-admin" class="hidden fade-in space-y-6">
+      <div class="warm-card rounded-3xl p-6 sm:p-8 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="font-serif text-3xl font-bold text-navy">Admin Dashboard</h2>
+            <p class="text-navy/80 mt-1">All users' saved progress, pulled from the shared database.</p>
+          </div>
+          <button onclick="renderAdminView()" class="px-5 py-2.5 rounded-xl bg-white border-2 border-softBorder font-semibold text-navy hover:border-sage hover:text-sage transition-colors">
+            ↻ Refresh
+          </button>
+        </div>
+
+        <div id="admin-status" class="text-navy/70 text-sm"></div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b-2 border-softBorder">
+                <th class="py-2 pr-4 text-sm font-bold text-navy/70">Email</th>
+                <th class="py-2 pr-4 text-sm font-bold text-navy/70">Total Score</th>
+                <th class="py-2 pr-4 text-sm font-bold text-navy/70">Streak</th>
+                <th class="py-2 pr-4 text-sm font-bold text-navy/70">Today's Exercises</th>
+                <th class="py-2 pr-4 text-sm font-bold text-navy/70">Last Active</th>
+              </tr>
+            </thead>
+            <tbody id="admin-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <!-- ================= FOOTER & WELLNESS DISCLAIMER ================= -->
@@ -787,12 +852,64 @@
     </div>
   </footer>
 
+  </div> <!-- /#app-shell -->
+
+  <!-- ================= FIREBASE (per-user cloud sync) ================= -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyD7rjnq3WTRuDkw9lBjdVXHeVHPXrNosPw",
+      authDomain: "brain-gym-20219.firebaseapp.com",
+      projectId: "brain-gym-20219",
+      storageBucket: "brain-gym-20219.firebasestorage.app",
+      messagingSenderId: "48449178791",
+      appId: "1:48449178791:web:f84da2fa3cbcb3f326df82"
+    };
+
+    const firebaseApp = initializeApp(firebaseConfig);
+    const auth = getAuth(firebaseApp);
+    const db = getFirestore(firebaseApp);
+
+    // Anonymous sign-in lets Firestore rules require request.auth != null,
+    // keeping out raw bots/scrapers while every real visitor still just types an email.
+    window.fbReady = signInAnonymously(auth).catch(() => {});
+
+    function emailToDocId(email) {
+      return email.trim().toLowerCase();
+    }
+
+    window.fbLoadUserData = async function (email) {
+      await window.fbReady;
+      const snap = await getDoc(doc(db, 'users', emailToDocId(email)));
+      return snap.exists() ? snap.data() : null;
+    };
+
+    window.fbSaveUserData = async function (email, data) {
+      await window.fbReady;
+      await setDoc(doc(db, 'users', emailToDocId(email)), data);
+    };
+
+    window.fbLoadAllUsers = async function () {
+      await window.fbReady;
+      const snap = await getDocs(collection(db, 'users'));
+      const results = [];
+      snap.forEach(docSnap => results.push({ email: docSnap.id, data: docSnap.data() }));
+      return results;
+    };
+  </script>
+
   <!-- ================= JAVASCRIPT LOGIC ================= -->
   <script>
     // ---------------------------------------------------------
     // 1. STORAGE & STATE MANAGEMENT
     // ---------------------------------------------------------
     const STORAGE_KEY = 'brain_gym_data_v1';
+    const USER_EMAIL_KEY = 'brain_gym_user_email';
+    const ADMIN_EMAILS = ['sirishk99@gmail.com'];
+    let currentUserEmail = localStorage.getItem(USER_EMAIL_KEY) || null;
 
     function getTodayKey() {
       const d = new Date();
@@ -855,38 +972,42 @@
       };
     }
 
+    function mergeWithDefaults(parsed) {
+      const defaults = getDefaultData();
+
+      // Reset daily trackers if it's a new calendar day
+      if (parsed.todayDate !== getTodayKey()) {
+        parsed.todayDate = getTodayKey();
+        parsed.todayScore = 0;
+        parsed.todayDone = { memory: false, shopping: false, numbers: false, words: false, hindi: false };
+        parsed.wordsSolvedToday = 0;
+        parsed.habitsToday = { water: false, walk: false, sleep: false, learn: false, social: false };
+      }
+
+      // Safely merge nested objects for backwards compatibility
+      return {
+        ...defaults,
+        ...parsed,
+        scoresByExercise: { ...defaults.scoresByExercise, ...(parsed.scoresByExercise || {}) },
+        todayDone: { ...defaults.todayDone, ...(parsed.todayDone || {}) },
+        habitsToday: { ...defaults.habitsToday, ...(parsed.habitsToday || {}) },
+        rotation: {
+          ...defaults.rotation,
+          ...(parsed.rotation || {}),
+          hindiCompletedStories: Array.isArray(parsed.rotation?.hindiCompletedStories)
+            ? parsed.rotation.hindiCompletedStories
+            : []
+        },
+      };
+    }
+
     function loadData() {
       const defaults = getDefaultData();
 
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return defaults;
-        const parsed = JSON.parse(raw);
-
-        // Reset daily trackers if it's a new calendar day
-        if (parsed.todayDate !== getTodayKey()) {
-          parsed.todayDate = getTodayKey();
-          parsed.todayScore = 0;
-          parsed.todayDone = { memory: false, shopping: false, numbers: false, words: false, hindi: false };
-          parsed.wordsSolvedToday = 0;
-          parsed.habitsToday = { water: false, walk: false, sleep: false, learn: false, social: false };
-        }
-
-        // Safely merge nested objects for backwards compatibility
-        return {
-          ...defaults,
-          ...parsed,
-          scoresByExercise: { ...defaults.scoresByExercise, ...(parsed.scoresByExercise || {}) },
-          todayDone: { ...defaults.todayDone, ...(parsed.todayDone || {}) },
-          habitsToday: { ...defaults.habitsToday, ...(parsed.habitsToday || {}) },
-          rotation: {
-            ...defaults.rotation,
-            ...(parsed.rotation || {}),
-            hindiCompletedStories: Array.isArray(parsed.rotation?.hindiCompletedStories)
-              ? parsed.rotation.hindiCompletedStories
-              : []
-          },
-        };
+        return mergeWithDefaults(JSON.parse(raw));
       } catch (e) {
         return defaults;
       }
@@ -899,6 +1020,11 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
       } catch (e) {
         // Gracefully ignore storage errors
+      }
+      if (currentUserEmail && window.fbSaveUserData) {
+        window.fbSaveUserData(currentUserEmail, appData).catch(() => {
+          // Gracefully ignore network/cloud sync errors; local copy is still safe
+        });
       }
     }
 
@@ -940,6 +1066,78 @@
     }
 
     // ---------------------------------------------------------
+    // 1b. LOGIN GATE (Email Entry & Per-User Cloud Sync)
+    // ---------------------------------------------------------
+    function isValidEmail(email) {
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    }
+
+    async function submitLoginEmail() {
+      const input = document.getElementById('login-email-input');
+      const errorEl = document.getElementById('login-error');
+      const email = input.value.trim().toLowerCase();
+
+      if (!isValidEmail(email)) {
+        errorEl.textContent = 'Please enter a valid email address.';
+        errorEl.classList.remove('hidden');
+        return;
+      }
+      errorEl.classList.add('hidden');
+
+      localStorage.setItem(USER_EMAIL_KEY, email);
+      await bootWithEmail(email);
+    }
+
+    async function bootWithEmail(email) {
+      currentUserEmail = email;
+
+      try {
+        const remote = await window.fbLoadUserData(email);
+        if (remote) {
+          appData = mergeWithDefaults(remote);
+        } else {
+          appData = loadData();
+          await window.fbSaveUserData(email, appData);
+        }
+      } catch (e) {
+        // Offline or cloud unavailable: keep working from the local cache
+        appData = loadData();
+      }
+
+      saveData();
+      setFontSize(appData.fontSize || 'normal');
+      updateHeaderUserInfo();
+
+      document.getElementById('login-gate').classList.add('hidden');
+      const shell = document.getElementById('app-shell');
+      shell.classList.remove('hidden');
+      shell.classList.add('contents');
+
+      navigateTo('home');
+    }
+
+    function logoutUser() {
+      localStorage.removeItem(USER_EMAIL_KEY);
+      currentUserEmail = null;
+
+      const shell = document.getElementById('app-shell');
+      shell.classList.add('hidden');
+      shell.classList.remove('contents');
+
+      document.getElementById('login-email-input').value = '';
+      document.getElementById('login-error').classList.add('hidden');
+      document.getElementById('login-gate').classList.remove('hidden');
+    }
+
+    function updateHeaderUserInfo() {
+      const emailEl = document.getElementById('user-info-email');
+      if (emailEl) emailEl.textContent = currentUserEmail || '';
+
+      const adminNav = document.getElementById('nav-admin-btn');
+      if (adminNav) adminNav.classList.toggle('hidden', !ADMIN_EMAILS.includes(currentUserEmail));
+    }
+
+    // ---------------------------------------------------------
     // 2. FONT SIZE & NAVIGATION
     // ---------------------------------------------------------
     function setFontSize(size) {
@@ -970,7 +1168,7 @@
       if (view !== 'shopping') clearShoppingTimer();
 
       // Hide all views
-      ['home', 'memory', 'shopping', 'numbers', 'words', 'hindi', 'progress'].forEach(v => {
+      ['home', 'memory', 'shopping', 'numbers', 'words', 'hindi', 'progress', 'admin'].forEach(v => {
         const el = document.getElementById(`view-${v}`);
         if (el) el.classList.add('hidden');
       });
@@ -1001,6 +1199,7 @@
       if (view === 'words' && !wordState.initialized) loadCurrentWord();
       if (view === 'hindi' && !hindiState.initialized) loadHindiStory(getNextUnreadHindiIndex());
       if (view === 'progress') renderProgressView();
+      if (view === 'admin') renderAdminView();
 
       updateDashboardUI();
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2157,11 +2356,48 @@
     }
 
     // ---------------------------------------------------------
-    // 9. INITIALIZE ON LOAD
+    // 9. ADMIN DASHBOARD (All Users' Progress)
+    // ---------------------------------------------------------
+    async function renderAdminView() {
+      const statusEl = document.getElementById('admin-status');
+      const bodyEl = document.getElementById('admin-table-body');
+      if (!statusEl || !bodyEl) return;
+
+      statusEl.textContent = 'Loading...';
+      bodyEl.innerHTML = '';
+
+      try {
+        const users = await window.fbLoadAllUsers();
+        statusEl.textContent = `${users.length} user${users.length === 1 ? '' : 's'} found.`;
+
+        bodyEl.innerHTML = users.map(u => {
+          const d = u.data || {};
+          const doneCount = Object.values(d.todayDone || {}).filter(Boolean).length;
+          return `
+            <tr class="border-b border-softBorder">
+              <td class="py-2 pr-4 font-semibold text-navy">${u.email}</td>
+              <td class="py-2 pr-4 text-amberWarm font-bold">${d.totalScore || 0}</td>
+              <td class="py-2 pr-4">${d.streak || 0} 🔥</td>
+              <td class="py-2 pr-4">${doneCount} / 5</td>
+              <td class="py-2 pr-4 text-navy/70">${d.lastActiveDate || '—'}</td>
+            </tr>
+          `;
+        }).join('');
+      } catch (e) {
+        statusEl.textContent = 'Could not load user data. Check your connection and Firestore rules.';
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 10. INITIALIZE ON LOAD
     // ---------------------------------------------------------
     window.addEventListener('DOMContentLoaded', () => {
       setFontSize(appData.fontSize || 'normal');
-      navigateTo('home');
+      if (currentUserEmail) {
+        bootWithEmail(currentUserEmail);
+      } else {
+        document.getElementById('login-gate').classList.remove('hidden');
+      }
     });
   </script>
 </body>
