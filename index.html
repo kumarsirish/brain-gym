@@ -555,7 +555,10 @@
           <h3 id="shop-result-title" class="font-serif text-2xl sm:text-3xl font-bold text-navy"></h3>
           <p id="shop-result-text" class="text-navy/85 text-base sm:text-lg"></p>
           <div id="shop-result-missed" class="text-sm sm:text-base text-navy/80 pt-1"></div>
-          <div class="pt-3">
+          <div class="pt-3 flex flex-wrap items-center justify-center gap-3">
+            <button id="shop-retry-btn" onclick="retryShoppingRound()" class="hidden px-7 py-3 rounded-2xl bg-white border-2 border-sage text-sage font-semibold hover:bg-cream transition">
+              ↻ Try This List Again
+            </button>
             <button onclick="startShoppingRound()" class="px-7 py-3 rounded-2xl bg-sage text-white font-semibold hover:opacity-95 transition">
               Try Another List
             </button>
@@ -1755,24 +1758,13 @@
       }
     }
 
-    function startShoppingRound() {
+    function beginShoppingStudyPhase() {
       clearShoppingTimer();
       shopState.initialized = true;
       shopState.selected = new Set();
       shopState.paused = false;
       shopState.totalSeconds = 15;
       shopState.secondsLeft = 15;
-
-      const setIdx = (appData.rotation.shoppingListIndex || 0) % SHOPPING_SETS.length;
-      const currentSet = SHOPPING_SETS[setIdx];
-      const setBadge = document.getElementById('shop-set-badge');
-      if (setBadge) {
-        setBadge.textContent = `List ${setIdx + 1} of ${SHOPPING_SETS.length}: ${currentSet.name}`;
-      }
-
-      const shuffled = shuffleArray(currentSet.pool);
-      shopState.targets = shuffled.slice(0, 6);
-      shopState.options = shuffleArray(shuffled.slice(0, 12));
 
       // Render study list
       const listEl = document.getElementById('shop-study-list');
@@ -1799,6 +1791,26 @@
           goToShoppingRecall();
         }
       }, 1000);
+    }
+
+    function startShoppingRound() {
+      const setIdx = (appData.rotation.shoppingListIndex || 0) % SHOPPING_SETS.length;
+      const currentSet = SHOPPING_SETS[setIdx];
+      const setBadge = document.getElementById('shop-set-badge');
+      if (setBadge) {
+        setBadge.textContent = `List ${setIdx + 1} of ${SHOPPING_SETS.length}: ${currentSet.name}`;
+      }
+
+      const shuffled = shuffleArray(currentSet.pool);
+      shopState.targets = shuffled.slice(0, 6);
+      shopState.options = shuffleArray(shuffled.slice(0, 12));
+
+      beginShoppingStudyPhase();
+    }
+
+    function retryShoppingRound() {
+      // Reuse the exact same list instead of rotating to a new one
+      beginShoppingStudyPhase();
     }
 
     function updateShoppingTimerUI() {
@@ -1883,17 +1895,18 @@
       const titleEl = document.getElementById('shop-result-title');
       const textEl = document.getElementById('shop-result-text');
       const missedEl = document.getElementById('shop-result-missed');
+      const retryBtn = document.getElementById('shop-retry-btn');
 
       if (isPerfect) {
         titleEl.textContent = 'Perfect Memory! 🌟';
         textEl.textContent = `You remembered all ${targetNames.size} items and earned +${pointsEarned} points (including +20 perfect bonus)! Next list: ${nextListName}.`;
         missedEl.textContent = '';
+        retryBtn.classList.add('hidden');
       } else {
-        titleEl.textContent = 'Nice Work! 👏';
-        textEl.textContent = `You remembered ${correct} out of ${targetNames.size} items and earned +${pointsEarned} points! Next list: ${nextListName}.`;
-        missedEl.innerHTML = missed.length > 0
-          ? `<strong>Items you missed:</strong> ${missed.join(', ')}`
-          : 'Great recall — you spotted every item on the list!';
+        titleEl.textContent = 'Not Quite — Good Effort! 🌱';
+        textEl.textContent = `You missed ${missed.length} out of ${targetNames.size} items, earning +${pointsEarned} points. No worries — you can study this exact list again, or move on to a fresh one.`;
+        missedEl.innerHTML = `<strong>Items you missed:</strong> ${missed.join(', ')}`;
+        retryBtn.classList.remove('hidden');
       }
 
       renderShoppingListScores();
@@ -2375,7 +2388,7 @@
         }
       } else {
         fb.className = 'rounded-2xl p-4 border-2 max-w-md mx-auto bg-amberLight border-amberWarm/40 text-navy';
-        txt.textContent = 'Not quite — try again, or tap "Reveal Hint" for a gentle clue.';
+        txt.textContent = `"${guess}" isn't correct — good effort! Try again, or tap "Reveal Hint" for a gentle clue.`;
       }
     }
 
@@ -2660,7 +2673,7 @@
         fb.textContent = '✓ बहुत बढ़िया! सही उत्तर! (+15 अंक ⭐)';
       } else {
         fb.className = 'text-sm sm:text-base font-semibold pt-1 text-amberWarm';
-        fb.textContent = `सही उत्तर है: "${q.options[q.answer]}" — कोई बात नहीं, अगला प्रश्न देखें।`;
+        fb.textContent = `✗ यह सही उत्तर नहीं है। सही उत्तर है: "${q.options[q.answer]}" — अच्छा प्रयास, अगला प्रश्न देखें।`;
       }
 
       document.getElementById('hindi-story-score-badge').textContent =
@@ -2698,8 +2711,9 @@
           title.textContent = 'शानदार! सभी उत्तर सही! 🎉';
           text.textContent = `आपने सभी ${story.questions.length} प्रश्नों के सही उत्तर दिए और +${storyTotal} अंक (बोनस +20 सहित) अर्जित किए!`;
         } else {
-          title.textContent = 'अच्छा प्रयास! 🌸';
-          text.textContent = `आपने ${story.questions.length} में से ${hindiState.correctCount} प्रश्नों के सही उत्तर दिए और +${storyTotal} अंक अर्जित किए।`;
+          const missedCount = story.questions.length - hindiState.correctCount;
+          title.textContent = 'कुछ उत्तर गलत — अच्छा प्रयास! 🌸';
+          text.textContent = `आपने ${missedCount} प्रश्न गलत किए और ${hindiState.correctCount} सही किए, +${storyTotal} अंक अर्जित किए। कोई बात नहीं — नीचे "फिर से प्रयास करें" दबाकर यही कहानी दोबारा पढ़ सकते हैं।`;
         }
         banner.classList.remove('hidden');
         renderHindiStoryScores();
