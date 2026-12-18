@@ -1088,6 +1088,7 @@
       saveData();
       updateDashboardUI();
       launchConfetti();
+      playCelebrationSound();
     }
 
     const CONFETTI_COLORS = ['#4F7A65', '#C67D24', '#234E52', '#1B3644', '#E6F0EB', '#FDF3E3'];
@@ -1100,16 +1101,53 @@
         document.body.appendChild(container);
       }
 
-      const pieceCount = 40;
+      const pieceCount = 120;
       for (let i = 0; i < pieceCount; i++) {
         const piece = document.createElement('div');
         piece.className = 'confetti-piece';
+        const size = 8 + Math.random() * 8;
         piece.style.left = `${Math.random() * 100}%`;
+        piece.style.width = `${size}px`;
+        piece.style.height = `${size * 1.4}px`;
         piece.style.backgroundColor = CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)];
-        piece.style.animationDuration = `${2.2 + Math.random() * 1.2}s`;
-        piece.style.animationDelay = `${Math.random() * 0.3}s`;
+        piece.style.animationDuration = `${2.2 + Math.random() * 1.4}s`;
+        piece.style.animationDelay = `${Math.random() * 0.4}s`;
         container.appendChild(piece);
         piece.addEventListener('animationend', () => piece.remove());
+      }
+    }
+
+    // Short, cheerful ascending chime (Web Audio API — no sound file needed)
+    let celebrationAudioCtx = null;
+
+    function playCelebrationSound() {
+      try {
+        if (!celebrationAudioCtx) {
+          celebrationAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (celebrationAudioCtx.state === 'suspended') {
+          celebrationAudioCtx.resume();
+        }
+
+        const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
+        notes.forEach((freq, i) => {
+          const oscillator = celebrationAudioCtx.createOscillator();
+          const gainNode = celebrationAudioCtx.createGain();
+          oscillator.type = 'sine';
+          oscillator.frequency.value = freq;
+
+          const startTime = celebrationAudioCtx.currentTime + i * 0.1;
+          gainNode.gain.setValueAtTime(0, startTime);
+          gainNode.gain.linearRampToValueAtTime(0.2, startTime + 0.02);
+          gainNode.gain.exponentialRampToValueAtTime(0.001, startTime + 0.35);
+
+          oscillator.connect(gainNode);
+          gainNode.connect(celebrationAudioCtx.destination);
+          oscillator.start(startTime);
+          oscillator.stop(startTime + 0.4);
+        });
+      } catch (e) {
+        // Gracefully ignore if Web Audio isn't available in this browser
       }
     }
 
