@@ -660,7 +660,10 @@
         <div id="num-feedback" class="hidden rounded-2xl p-5 text-center space-y-2 border-2">
           <p id="num-feedback-title" class="font-serif text-2xl font-bold text-navy"></p>
           <p id="num-feedback-text" class="text-navy/85 text-base"></p>
-          <div class="pt-2">
+          <div class="pt-2 flex flex-wrap items-center justify-center gap-3">
+            <button id="num-retry-btn" onclick="retryNumberRound()" class="hidden px-7 py-3 rounded-2xl bg-white border-2 border-sage text-sage font-semibold hover:bg-cream transition">
+              ↻ Try This Sequence Again
+            </button>
             <button onclick="startNumberRound()" class="px-7 py-3 rounded-2xl bg-sage text-white font-semibold hover:opacity-95 transition">
               Next Sequence →
             </button>
@@ -880,7 +883,10 @@
         <div id="pattern-feedback" class="hidden rounded-2xl p-5 text-center space-y-2 border-2">
           <p id="pattern-feedback-title" class="font-serif text-2xl font-bold text-navy"></p>
           <p id="pattern-feedback-text" class="text-navy/85 text-base"></p>
-          <div class="pt-2">
+          <div class="pt-2 flex flex-wrap items-center justify-center gap-3">
+            <button id="pattern-retry-btn" onclick="retryPatternRound()" class="hidden px-7 py-3 rounded-2xl bg-white border-2 border-sage text-sage font-semibold hover:bg-cream transition">
+              ↻ Try This Pattern Again
+            </button>
             <button onclick="startPatternRound()" class="px-7 py-3 rounded-2xl bg-sage text-white font-semibold hover:opacity-95 transition">
               Next Pattern →
             </button>
@@ -1946,20 +1952,9 @@
       }
     }
 
-    function startNumberRound() {
-      if (numState.showing) return;
+    function playNumberSequence() {
       numState.showing = true;
       numState.userInput = '';
-      // Generate a fresh random sequence avoiding the exact previous sequence
-      let newSeq = '';
-      let attempts = 0;
-      do {
-        numState.sequence = Array.from({ length: numState.length }, () => Math.floor(Math.random() * 9) + 1);
-        newSeq = numState.sequence.join('');
-        attempts += 1;
-      } while (newSeq === appData.rotation.lastNumberSeq && attempts < 10);
-      appData.rotation.lastNumberSeq = newSeq;
-      saveData();
 
       document.getElementById('num-start-area').classList.add('hidden');
       document.getElementById('num-input-area').classList.add('hidden');
@@ -1991,6 +1986,27 @@
       setTimeout(showNext, 600);
     }
 
+    function startNumberRound() {
+      if (numState.showing) return;
+      // Generate a fresh random sequence avoiding the exact previous sequence
+      let newSeq = '';
+      let attempts = 0;
+      do {
+        numState.sequence = Array.from({ length: numState.length }, () => Math.floor(Math.random() * 9) + 1);
+        newSeq = numState.sequence.join('');
+        attempts += 1;
+      } while (newSeq === appData.rotation.lastNumberSeq && attempts < 10);
+      appData.rotation.lastNumberSeq = newSeq;
+      saveData();
+
+      playNumberSequence();
+    }
+
+    function retryNumberRound() {
+      if (numState.showing) return;
+      playNumberSequence();
+    }
+
     function tapNumberKey(digit) {
       if (numState.userInput.length >= 9) return;
       numState.userInput += digit;
@@ -2016,6 +2032,7 @@
       const fb = document.getElementById('num-feedback');
       const title = document.getElementById('num-feedback-title');
       const text = document.getElementById('num-feedback-text');
+      const retryBtn = document.getElementById('num-retry-btn');
       fb.classList.remove('hidden');
       trackAttempt('numbers');
 
@@ -2026,6 +2043,7 @@
         fb.className = 'rounded-2xl p-5 text-center space-y-2 border-2 bg-sageLight border-sage/40';
         title.textContent = 'Spot On! 🎉';
         text.textContent = `You entered ${expected} correctly and earned +${pts} points! ⭐ Let's gently try one more digit!`;
+        retryBtn.classList.add('hidden');
         if (numState.length > appData.bestNumberSpan) {
           appData.bestNumberSpan = numState.length;
         }
@@ -2034,8 +2052,9 @@
         recordExerciseCompletion('numbers');
       } else {
         fb.className = 'rounded-2xl p-5 text-center space-y-2 border-2 bg-amberLight border-amberWarm/40';
-        title.textContent = 'Good Effort! 🌱';
-        text.textContent = `The sequence was ${expected}. We'll keep it comfortable and try again with a fresh sequence.`;
+        title.textContent = 'Not Quite — Good Effort! 🌱';
+        text.textContent = `You entered ${numState.userInput || '(nothing)'}, but the sequence was ${expected}. No worries — you can try this exact sequence again, or move on to a fresh one.`;
+        retryBtn.classList.remove('hidden');
         numState.length = Math.max(3, numState.length - 1);
         appData.rotation.numberRound = (appData.rotation.numberRound || 1) + 1;
         saveData();
@@ -2077,23 +2096,9 @@
       }
     }
 
-    function startPatternRound() {
-      if (patternState.showing) return;
+    function playPatternSequence() {
       patternState.showing = true;
       patternState.userInput = [];
-
-      let newSeq = '';
-      let attempts = 0;
-      do {
-        patternState.sequence = Array.from(
-          { length: patternState.length },
-          () => PATTERN_SHAPES[Math.floor(Math.random() * PATTERN_SHAPES.length)].id
-        );
-        newSeq = patternState.sequence.join(',');
-        attempts += 1;
-      } while (newSeq === appData.rotation.lastPatternSeq && attempts < 10);
-      appData.rotation.lastPatternSeq = newSeq;
-      saveData();
 
       document.getElementById('pattern-start-area').classList.add('hidden');
       document.getElementById('pattern-input-area').classList.add('hidden');
@@ -2120,6 +2125,30 @@
       };
 
       setTimeout(showNext, 600);
+    }
+
+    function startPatternRound() {
+      if (patternState.showing) return;
+
+      let newSeq = '';
+      let attempts = 0;
+      do {
+        patternState.sequence = Array.from(
+          { length: patternState.length },
+          () => PATTERN_SHAPES[Math.floor(Math.random() * PATTERN_SHAPES.length)].id
+        );
+        newSeq = patternState.sequence.join(',');
+        attempts += 1;
+      } while (newSeq === appData.rotation.lastPatternSeq && attempts < 10);
+      appData.rotation.lastPatternSeq = newSeq;
+      saveData();
+
+      playPatternSequence();
+    }
+
+    function retryPatternRound() {
+      if (patternState.showing) return;
+      playPatternSequence();
     }
 
     function renderPatternEntry() {
@@ -2150,6 +2179,7 @@
       const fb = document.getElementById('pattern-feedback');
       const title = document.getElementById('pattern-feedback-title');
       const text = document.getElementById('pattern-feedback-text');
+      const retryBtn = document.getElementById('pattern-retry-btn');
       fb.classList.remove('hidden');
       trackAttempt('patterns');
 
@@ -2162,6 +2192,7 @@
         fb.className = 'rounded-2xl p-5 text-center space-y-2 border-2 bg-sageLight border-sage/40';
         title.textContent = 'Spot On! 🎉';
         text.textContent = `You matched the pattern of ${patternState.length} shapes correctly and earned +${pts} points! ⭐ Let's gently try one more shape!`;
+        retryBtn.classList.add('hidden');
         if (patternState.length > appData.bestPatternSpan) {
           appData.bestPatternSpan = patternState.length;
         }
@@ -2169,9 +2200,11 @@
         appData.rotation.patternRound = (appData.rotation.patternRound || 1) + 1;
         recordExerciseCompletion('patterns');
       } else {
+        const yourAnswer = patternState.userInput.length ? patternState.userInput.map(shapeIcon).join(' ') : '(nothing)';
         fb.className = 'rounded-2xl p-5 text-center space-y-2 border-2 bg-amberLight border-amberWarm/40';
-        title.textContent = 'Good Effort! 🌱';
-        text.textContent = `The pattern was ${patternState.sequence.map(shapeIcon).join(' ')}. We'll keep it comfortable and try again with a fresh pattern.`;
+        title.textContent = 'Not Quite — Good Effort! 🌱';
+        text.textContent = `You tapped ${yourAnswer}, but the pattern was ${patternState.sequence.map(shapeIcon).join(' ')}. No worries — you can try this exact pattern again, or move on to a fresh one.`;
+        retryBtn.classList.remove('hidden');
         patternState.length = Math.max(3, patternState.length - 1);
         appData.rotation.patternRound = (appData.rotation.patternRound || 1) + 1;
         saveData();
