@@ -827,6 +827,7 @@
               <tr class="border-b-2 border-softBorder">
                 <th class="py-2 pr-4 text-sm font-bold text-navy/70">Email</th>
                 <th class="py-2 pr-4 text-sm font-bold text-navy/70">Total Score</th>
+                <th class="py-2 pr-4 text-sm font-bold text-navy/70">Best Score</th>
                 <th class="py-2 pr-4 text-sm font-bold text-navy/70">Streak</th>
                 <th class="py-2 pr-4 text-sm font-bold text-navy/70">Today's Exercises</th>
                 <th class="py-2 pr-4 text-sm font-bold text-navy/70">Last Active</th>
@@ -927,6 +928,7 @@
         fontSize: 'normal',
         streak: 0,
         lastActiveDate: null,
+        lastActiveTimestamp: null,
         totalSessions: 0,
         totalScore: 0,
         todayScore: 0,
@@ -1058,6 +1060,7 @@
         }
         appData.lastActiveDate = today;
       }
+      appData.lastActiveTimestamp = new Date().toISOString();
 
       appData.todayDone[exerciseKey] = true;
       appData.totalSessions += 1;
@@ -2358,6 +2361,26 @@
     // ---------------------------------------------------------
     // 9. ADMIN DASHBOARD (All Users' Progress)
     // ---------------------------------------------------------
+    function getBestScore(d) {
+      return Math.max(
+        d.bestMemoryScore || 0,
+        d.bestShoppingScore || 0,
+        d.bestWordScore || 0,
+        d.bestHindiScore || 0
+      );
+    }
+
+    function formatAdminLastActive(d) {
+      if (!d.lastActiveTimestamp) return d.lastActiveDate || '—';
+      const dt = new Date(d.lastActiveTimestamp);
+      if (isNaN(dt.getTime())) return d.lastActiveDate || '—';
+      const day = String(dt.getDate()).padStart(2, '0');
+      const month = String(dt.getMonth() + 1).padStart(2, '0');
+      const hours = String(dt.getHours()).padStart(2, '0');
+      const minutes = String(dt.getMinutes()).padStart(2, '0');
+      return `${day}-${month}-${dt.getFullYear()} ${hours}:${minutes}`;
+    }
+
     async function renderAdminView() {
       const statusEl = document.getElementById('admin-status');
       const bodyEl = document.getElementById('admin-table-body');
@@ -2377,9 +2400,10 @@
             <tr class="border-b border-softBorder">
               <td class="py-2 pr-4 font-semibold text-navy">${u.email}</td>
               <td class="py-2 pr-4 text-amberWarm font-bold">${d.totalScore || 0}</td>
+              <td class="py-2 pr-4 text-sage font-bold">${getBestScore(d)}</td>
               <td class="py-2 pr-4">${d.streak || 0} 🔥</td>
               <td class="py-2 pr-4">${doneCount} / 5</td>
-              <td class="py-2 pr-4 text-navy/70">${d.lastActiveDate || '—'}</td>
+              <td class="py-2 pr-4 text-navy/70">${formatAdminLastActive(d)}</td>
             </tr>
           `;
         }).join('');
