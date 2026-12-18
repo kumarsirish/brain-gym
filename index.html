@@ -231,6 +231,9 @@
         <button onclick="navigateTo('hindi')" data-nav="hindi" class="nav-btn shrink-0 px-4 py-2 rounded-xl font-semibold text-sm sm:text-base transition-all border-2 font-hindi">
           📖 हिंदी पठन
         </button>
+        <button onclick="navigateTo('patterns')" data-nav="patterns" class="nav-btn shrink-0 px-4 py-2 rounded-xl font-semibold text-sm sm:text-base transition-all border-2">
+          🔷 Patterns
+        </button>
         <button onclick="navigateTo('progress')" data-nav="progress" class="nav-btn shrink-0 px-4 py-2 rounded-xl font-semibold text-sm sm:text-base transition-all border-2">
           📊 Progress & Habits
         </button>
@@ -270,7 +273,7 @@
               <div class="text-xs sm:text-sm font-semibold text-navy/80 mt-1">Streak 🔥</div>
             </div>
             <div class="bg-sageLight border-2 border-sage/30 rounded-2xl p-3 sm:p-4 text-center min-w-[95px] sm:min-w-[115px]">
-              <div class="text-2xl sm:text-3xl font-bold text-sage" id="home-today-count">0/5</div>
+              <div class="text-2xl sm:text-3xl font-bold text-sage" id="home-today-count">0/6</div>
               <div class="text-xs sm:text-sm font-semibold text-navy/80 mt-1">Today ✨</div>
             </div>
           </div>
@@ -392,6 +395,28 @@
             </div>
           </button>
 
+          <!-- Card 6: Pattern & Shape Repeat -->
+          <button onclick="navigateTo('patterns')" class="warm-card warm-card-interactive rounded-3xl p-6 text-left flex flex-col justify-between h-full md:col-span-2">
+            <div>
+              <div class="flex items-start justify-between gap-3 mb-4">
+                <div class="w-14 h-14 rounded-2xl bg-sageLight border border-sage/20 flex items-center justify-center text-3xl">
+                  🔷
+                </div>
+                <span id="badge-home-patterns" class="hidden px-3 py-1 rounded-full text-xs font-bold bg-sage text-white">
+                  ✓ Done Today
+                </span>
+              </div>
+              <h4 class="font-serif text-2xl font-bold text-navy mb-2">Pattern & Shape Repeat</h4>
+              <p class="text-navy/80 text-base leading-relaxed">
+                Watch a calm sequence of shapes appear one by one, then tap them back in the same order.
+              </p>
+            </div>
+            <div class="mt-5 pt-4 border-t border-softBorder flex items-center justify-between text-sage font-bold">
+              <span>Start Exercise</span>
+              <span class="text-xl">→</span>
+            </div>
+          </button>
+
         </div>
       </div>
     </section>
@@ -447,6 +472,14 @@
           <button onclick="initMemoryGame(memoryState.difficulty)" class="px-6 py-3 rounded-xl bg-sage text-white font-semibold hover:opacity-95 transition">
             Play Again
           </button>
+        </div>
+
+        <!-- Per-Theme Score Overview -->
+        <div class="bg-white rounded-2xl p-5 border-2 border-softBorder">
+          <h4 class="text-lg font-bold text-navy mb-3">Your Score on Each Theme</h4>
+          <div id="memory-theme-scores" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+            <!-- Populated by JS -->
+          </div>
         </div>
       </div>
     </section>
@@ -526,6 +559,14 @@
             <button onclick="startShoppingRound()" class="px-7 py-3 rounded-2xl bg-sage text-white font-semibold hover:opacity-95 transition">
               Try Another List
             </button>
+          </div>
+        </div>
+
+        <!-- Per-List Score Overview -->
+        <div class="bg-white rounded-2xl p-5 border-2 border-softBorder">
+          <h4 class="text-lg font-bold text-navy mb-3">Your Score on Each List</h4>
+          <div id="shopping-list-scores" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+            <!-- Populated by JS -->
           </div>
         </div>
       </div>
@@ -694,6 +735,14 @@
             <p id="word-feedback-text" class="font-semibold text-lg"></p>
           </div>
         </div>
+
+        <!-- Per-Set Score Overview -->
+        <div class="bg-white rounded-2xl p-5 border-2 border-softBorder">
+          <h4 class="text-lg font-bold text-navy mb-3">Your Score on Each Set</h4>
+          <div id="word-set-scores" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+            <!-- Populated by JS -->
+          </div>
+        </div>
       </div>
     </section>
 
@@ -728,6 +777,14 @@
           </p>
         </div>
 
+        <!-- Per-Story Score Overview -->
+        <div class="bg-white rounded-2xl p-5 border-2 border-softBorder">
+          <h4 class="text-lg font-bold text-navy mb-3">आपके अंक — हर कहानी पर (Your Score on Each Story)</h4>
+          <div id="hindi-story-scores" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
         <!-- Comprehension Questions -->
         <div class="space-y-4">
           <h4 class="text-xl font-bold text-navy">प्रश्न (Questions):</h4>
@@ -752,7 +809,87 @@
       </div>
     </section>
 
-    <!-- ======== VIEW 7: PROGRESS & DAILY HABITS ======== -->
+    <!-- ======== VIEW 7: EXERCISE 6 — PATTERN & SHAPE REPEAT ======== -->
+    <section id="view-patterns" class="hidden fade-in space-y-6">
+      <div class="warm-card rounded-3xl p-6 sm:p-8 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="font-serif text-3xl font-bold text-navy">Pattern & Shape Repeat</h2>
+            <p class="text-navy/80 mt-1">Watch the shapes appear one by one, then tap them back in the same order.</p>
+            <span id="pattern-round-badge" class="inline-block mt-2 px-3 py-1 rounded-xl bg-creamDark border border-navy/15 text-tealDeep font-semibold text-xs sm:text-sm">
+              Fresh Pattern • Round 1
+            </span>
+          </div>
+        </div>
+
+        <!-- Level Info -->
+        <div class="flex flex-wrap items-center justify-between gap-4 bg-cream rounded-2xl p-4 border border-softBorder">
+          <div class="flex items-center gap-6">
+            <div>
+              <span class="text-xs font-semibold uppercase text-navy/60 block">Pattern Length</span>
+              <span class="text-2xl font-bold text-tealDeep" id="pattern-length-display">3 shapes</span>
+            </div>
+            <div>
+              <span class="text-xs font-semibold uppercase text-navy/60 block">Best Length</span>
+              <span class="text-2xl font-bold text-amberWarm" id="pattern-best-display">3 shapes</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Display Area -->
+        <div class="bg-white border-2 border-softBorder rounded-3xl p-6 sm:p-8 text-center min-h-[160px] flex flex-col items-center justify-center">
+          <p id="pattern-status" class="text-navy/70 font-medium mb-2">Press Start when you're ready</p>
+          <div id="pattern-big-display" class="text-6xl sm:text-7xl font-bold min-h-[80px] flex items-center justify-center">
+            —
+          </div>
+        </div>
+
+        <!-- Start / Next Button -->
+        <div class="text-center" id="pattern-start-area">
+          <button onclick="startPatternRound()" class="px-8 py-4 rounded-2xl bg-sage text-white font-bold text-lg hover:opacity-95 transition shadow-sm">
+            ▶ Show Pattern
+          </button>
+        </div>
+
+        <!-- Shape Keypad (visible during input phase) -->
+        <div id="pattern-input-area" class="hidden max-w-sm mx-auto space-y-4">
+          <div class="bg-cream border-2 border-navy/20 rounded-2xl p-4 text-center">
+            <span class="text-xs font-semibold uppercase text-navy/60 block mb-1">Your Entry</span>
+            <div id="pattern-user-entry" class="text-3xl sm:text-4xl font-bold tracking-[0.25em] min-h-[44px]">
+              _
+            </div>
+          </div>
+
+          <div class="grid grid-cols-4 gap-3">
+            <button onclick="tapPatternKey('circle')" class="py-4 rounded-2xl bg-white border-2 border-softBorder text-3xl hover:bg-cream active:scale-95 transition">🔴</button>
+            <button onclick="tapPatternKey('square')" class="py-4 rounded-2xl bg-white border-2 border-softBorder text-3xl hover:bg-cream active:scale-95 transition">🟦</button>
+            <button onclick="tapPatternKey('triangle')" class="py-4 rounded-2xl bg-white border-2 border-softBorder text-3xl hover:bg-cream active:scale-95 transition">🔺</button>
+            <button onclick="tapPatternKey('star')" class="py-4 rounded-2xl bg-white border-2 border-softBorder text-3xl hover:bg-cream active:scale-95 transition">⭐</button>
+            <button onclick="tapPatternKey('green')" class="py-4 rounded-2xl bg-white border-2 border-softBorder text-3xl hover:bg-cream active:scale-95 transition">🟢</button>
+            <button onclick="tapPatternKey('purple')" class="py-4 rounded-2xl bg-white border-2 border-softBorder text-3xl hover:bg-cream active:scale-95 transition">🟣</button>
+            <button onclick="clearPatternEntry()" class="py-4 rounded-2xl bg-creamDark border-2 border-softBorder text-sm font-bold text-navy hover:bg-amberLight transition">Clear</button>
+            <button onclick="backspacePatternEntry()" class="py-4 rounded-2xl bg-creamDark border-2 border-softBorder text-xl font-bold text-navy hover:bg-amberLight transition" aria-label="Backspace">⌫</button>
+          </div>
+
+          <button onclick="checkPatternSequence()" class="w-full py-4 rounded-2xl bg-navy text-white font-bold text-lg hover:bg-tealDeep transition">
+            Check Pattern
+          </button>
+        </div>
+
+        <!-- Feedback Banner -->
+        <div id="pattern-feedback" class="hidden rounded-2xl p-5 text-center space-y-2 border-2">
+          <p id="pattern-feedback-title" class="font-serif text-2xl font-bold text-navy"></p>
+          <p id="pattern-feedback-text" class="text-navy/85 text-base"></p>
+          <div class="pt-2">
+            <button onclick="startPatternRound()" class="px-7 py-3 rounded-2xl bg-sage text-white font-semibold hover:opacity-95 transition">
+              Next Pattern →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======== VIEW 8: PROGRESS & DAILY HABITS ======== -->
     <section id="view-progress" class="hidden fade-in space-y-6">
       <div class="warm-card rounded-3xl p-6 sm:p-8 space-y-8">
         <div>
@@ -775,7 +912,7 @@
             <div class="text-sm font-semibold text-navy/80 mt-1">Day Streak 🔥</div>
           </div>
           <div class="bg-cream border-2 border-softBorder rounded-2xl p-5 text-center">
-            <div class="text-3xl font-bold text-tealDeep" id="prog-today">0 / 5</div>
+            <div class="text-3xl font-bold text-tealDeep" id="prog-today">0 / 6</div>
             <div class="text-sm font-semibold text-navy/80 mt-1">Today's Exercises</div>
           </div>
         </div>
@@ -827,7 +964,7 @@
       </div>
     </section>
 
-    <!-- ======== VIEW 8: ADMIN DASHBOARD ======== -->
+    <!-- ======== VIEW 9: ADMIN DASHBOARD ======== -->
     <section id="view-admin" class="hidden fade-in space-y-6">
       <div class="warm-card rounded-3xl p-6 sm:p-8 space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-4">
@@ -852,6 +989,7 @@
                 <th class="py-2 pr-4 text-sm font-bold text-navy/70">Streak</th>
                 <th class="py-2 pr-4 text-sm font-bold text-navy/70">Today's Exercises</th>
                 <th class="py-2 pr-4 text-sm font-bold text-navy/70">Last Active</th>
+                <th class="py-2 pr-4 text-sm font-bold text-navy/70">Details</th>
               </tr>
             </thead>
             <tbody id="admin-table-body"></tbody>
@@ -959,6 +1097,15 @@
           numbers: 0,
           words: 0,
           hindi: 0,
+          patterns: 0,
+        },
+        attemptsByExercise: {
+          memory: 0,
+          shopping: 0,
+          numbers: 0,
+          words: 0,
+          hindi: 0,
+          patterns: 0,
         },
         bestMemoryMovesEasy: null,
         bestMemoryScore: 0,
@@ -966,6 +1113,11 @@
         bestNumberSpan: 3,
         bestWordScore: 0,
         bestHindiScore: 0,
+        hindiStoryScores: {},
+        memoryThemeScores: {},
+        shoppingListScores: {},
+        wordSetScores: {},
+        bestPatternSpan: 3,
         todayDate: getTodayKey(),
         todayDone: {
           memory: false,
@@ -973,6 +1125,7 @@
           numbers: false,
           words: false,
           hindi: false,
+          patterns: false,
         },
         wordsSolvedToday: 0,
         habitsToday: {
@@ -990,7 +1143,9 @@
           wordSetIndex: 0,
           wordInSetIndex: 0,
           hindiStoryIndex: 0,
-          hindiCompletedStories: []
+          hindiCompletedStories: [],
+          patternRound: 1,
+          lastPatternSeq: '',
         }
       };
     }
@@ -1002,7 +1157,7 @@
       if (parsed.todayDate !== getTodayKey()) {
         parsed.todayDate = getTodayKey();
         parsed.todayScore = 0;
-        parsed.todayDone = { memory: false, shopping: false, numbers: false, words: false, hindi: false };
+        parsed.todayDone = { memory: false, shopping: false, numbers: false, words: false, hindi: false, patterns: false };
         parsed.wordsSolvedToday = 0;
         parsed.habitsToday = { water: false, walk: false, sleep: false, learn: false, social: false };
       }
@@ -1012,6 +1167,11 @@
         ...defaults,
         ...parsed,
         scoresByExercise: { ...defaults.scoresByExercise, ...(parsed.scoresByExercise || {}) },
+        attemptsByExercise: { ...defaults.attemptsByExercise, ...(parsed.attemptsByExercise || {}) },
+        hindiStoryScores: { ...defaults.hindiStoryScores, ...(parsed.hindiStoryScores || {}) },
+        memoryThemeScores: { ...defaults.memoryThemeScores, ...(parsed.memoryThemeScores || {}) },
+        shoppingListScores: { ...defaults.shoppingListScores, ...(parsed.shoppingListScores || {}) },
+        wordSetScores: { ...defaults.wordSetScores, ...(parsed.wordSetScores || {}) },
         todayDone: { ...defaults.todayDone, ...(parsed.todayDone || {}) },
         habitsToday: { ...defaults.habitsToday, ...(parsed.habitsToday || {}) },
         rotation: {
@@ -1066,6 +1226,11 @@
       saveData();
       updateDashboardUI();
       return pts;
+    }
+
+    function trackAttempt(exerciseKey) {
+      appData.attemptsByExercise[exerciseKey] = (appData.attemptsByExercise[exerciseKey] || 0) + 1;
+      saveData();
     }
 
     function recordExerciseCompletion(exerciseKey) {
@@ -1254,7 +1419,7 @@
       if (view !== 'shopping') clearShoppingTimer();
 
       // Hide all views
-      ['home', 'memory', 'shopping', 'numbers', 'words', 'hindi', 'progress', 'admin'].forEach(v => {
+      ['home', 'memory', 'shopping', 'numbers', 'words', 'hindi', 'patterns', 'progress', 'admin'].forEach(v => {
         const el = document.getElementById(`view-${v}`);
         if (el) el.classList.add('hidden');
       });
@@ -1282,6 +1447,7 @@
       if (view === 'memory' && !memoryState.initialized) initMemoryGame(memoryState.difficulty);
       if (view === 'shopping' && !shopState.initialized) startShoppingRound();
       if (view === 'numbers') updateNumberUI();
+      if (view === 'patterns') updatePatternUI();
       if (view === 'words' && !wordState.initialized) loadCurrentWord();
       if (view === 'hindi' && !hindiState.initialized) loadHindiStory(getNextUnreadHindiIndex());
       if (view === 'progress') renderProgressView();
@@ -1298,9 +1464,9 @@
       document.getElementById('header-total-score').textContent = appData.totalScore || 0;
       document.getElementById('home-total-score').textContent = appData.totalScore || 0;
       document.getElementById('home-streak').textContent = appData.streak;
-      document.getElementById('home-today-count').textContent = `${doneCount}/5`;
+      document.getElementById('home-today-count').textContent = `${doneCount}/6`;
 
-      ['memory', 'shopping', 'numbers', 'words', 'hindi'].forEach(key => {
+      ['memory', 'shopping', 'numbers', 'words', 'hindi', 'patterns'].forEach(key => {
         const badge = document.getElementById(`badge-home-${key}`);
         if (badge) {
           badge.classList.toggle('hidden', !doneObj[key]);
@@ -1399,6 +1565,25 @@
         `;
         grid.appendChild(btn);
       });
+
+      renderMemoryThemeScores();
+    }
+
+    function renderMemoryThemeScores() {
+      const container = document.getElementById('memory-theme-scores');
+      if (!container) return;
+      const currentThemeIdx = (appData.rotation.memoryThemeIndex || 0) % MEMORY_THEMES.length;
+
+      container.innerHTML = MEMORY_THEMES.map((theme, idx) => {
+        const isCurrent = idx === currentThemeIdx;
+        const score = appData.memoryThemeScores[idx];
+        return `
+          <div class="p-3 rounded-xl border-2 text-sm ${isCurrent ? 'bg-sageLight border-sage' : 'bg-cream border-softBorder'}">
+            <div class="font-semibold text-navy">${idx + 1}. ${theme.name}</div>
+            <div class="text-navy/70 mt-1">${score ? `Best: ${score} pts` : 'Not played yet'}</div>
+          </div>
+        `;
+      }).join('');
     }
 
     function flipMemoryCard(index) {
@@ -1428,6 +1613,7 @@
           document.getElementById('mem-pairs').textContent = `${memoryState.matchedCount} / ${memoryState.totalPairs}`;
 
           if (memoryState.matchedCount === memoryState.totalPairs) {
+            trackAttempt('memory');
             recordExerciseCompletion('memory');
             if (memoryState.difficulty === 'easy') {
               if (!appData.bestMemoryMovesEasy || memoryState.moves < appData.bestMemoryMovesEasy) {
@@ -1441,6 +1627,12 @@
             const totalPts = basePts + moveBonus;
             addPoints('memory', totalPts, 'bestMemoryScore', totalPts);
 
+            const playedThemeIdx = (appData.rotation.memoryThemeIndex || 0) % MEMORY_THEMES.length;
+            appData.memoryThemeScores[playedThemeIdx] = Math.max(
+              appData.memoryThemeScores[playedThemeIdx] || 0,
+              totalPts
+            );
+
             // Rotate to the next theme for the next game
             appData.rotation.memoryThemeIndex = ((appData.rotation.memoryThemeIndex || 0) + 1) % MEMORY_THEMES.length;
             saveData();
@@ -1450,6 +1642,7 @@
             document.getElementById('mem-feedback-text').textContent =
               `You found all ${memoryState.totalPairs} pairs in ${memoryState.moves} moves and earned +${totalPts} points! ⭐ Next theme: ${nextThemeName}.`;
             fb.classList.remove('hidden');
+            renderMemoryThemeScores();
           }
         } else {
           setTimeout(() => {
@@ -1590,6 +1783,7 @@
       document.getElementById('shop-phase-result').classList.add('hidden');
       document.getElementById('shop-pause-btn').textContent = '⏸ Need More Time';
       updateShoppingTimerUI();
+      renderShoppingListScores();
 
       shopState.timerId = setInterval(() => {
         if (shopState.paused) return;
@@ -1661,8 +1855,15 @@
 
       const isPerfect = correct === targetNames.size && shopState.selected.size === targetNames.size;
       const pointsEarned = (correct * 10) + (isPerfect ? 20 : 0);
+      trackAttempt('shopping');
       addPoints('shopping', pointsEarned, 'bestShoppingScore', pointsEarned);
       recordExerciseCompletion('shopping');
+
+      const playedListIdx = (appData.rotation.shoppingListIndex || 0) % SHOPPING_SETS.length;
+      appData.shoppingListScores[playedListIdx] = Math.max(
+        appData.shoppingListScores[playedListIdx] || 0,
+        pointsEarned
+      );
 
       // Rotate to the next shopping list for the next round
       appData.rotation.shoppingListIndex = ((appData.rotation.shoppingListIndex || 0) + 1) % SHOPPING_SETS.length;
@@ -1688,6 +1889,25 @@
           ? `<strong>Items you missed:</strong> ${missed.join(', ')}`
           : 'Great recall — you spotted every item on the list!';
       }
+
+      renderShoppingListScores();
+    }
+
+    function renderShoppingListScores() {
+      const container = document.getElementById('shopping-list-scores');
+      if (!container) return;
+      const currentListIdx = (appData.rotation.shoppingListIndex || 0) % SHOPPING_SETS.length;
+
+      container.innerHTML = SHOPPING_SETS.map((set, idx) => {
+        const isCurrent = idx === currentListIdx;
+        const score = appData.shoppingListScores[idx];
+        return `
+          <div class="p-3 rounded-xl border-2 text-sm ${isCurrent ? 'bg-sageLight border-sage' : 'bg-cream border-softBorder'}">
+            <div class="font-semibold text-navy">${idx + 1}. ${set.name}</div>
+            <div class="text-navy/70 mt-1">${score ? `Best: ${score} pts` : 'Not played yet'}</div>
+          </div>
+        `;
+      }).join('');
     }
 
     // ---------------------------------------------------------
@@ -1797,6 +2017,7 @@
       const title = document.getElementById('num-feedback-title');
       const text = document.getElementById('num-feedback-text');
       fb.classList.remove('hidden');
+      trackAttempt('numbers');
 
       if (numState.userInput === expected) {
         const modeBonus = numState.mode === 'reverse' ? 15 : 0;
@@ -1821,6 +2042,142 @@
       }
 
       updateNumberUI();
+    }
+
+    // ---------------------------------------------------------
+    // 5b. EXERCISE 6: PATTERN & SHAPE REPEAT
+    // ---------------------------------------------------------
+    const PATTERN_SHAPES = [
+      { id: 'circle', icon: '🔴' },
+      { id: 'square', icon: '🟦' },
+      { id: 'triangle', icon: '🔺' },
+      { id: 'star', icon: '⭐' },
+      { id: 'green', icon: '🟢' },
+      { id: 'purple', icon: '🟣' },
+    ];
+
+    let patternState = {
+      length: 3,
+      sequence: [],
+      userInput: [],
+      showing: false
+    };
+
+    function shapeIcon(id) {
+      const found = PATTERN_SHAPES.find(s => s.id === id);
+      return found ? found.icon : '';
+    }
+
+    function updatePatternUI() {
+      document.getElementById('pattern-length-display').textContent = `${patternState.length} shapes`;
+      document.getElementById('pattern-best-display').textContent = `${appData.bestPatternSpan} shapes`;
+      const roundBadge = document.getElementById('pattern-round-badge');
+      if (roundBadge) {
+        roundBadge.textContent = `Fresh Pattern • Round ${appData.rotation.patternRound || 1}`;
+      }
+    }
+
+    function startPatternRound() {
+      if (patternState.showing) return;
+      patternState.showing = true;
+      patternState.userInput = [];
+
+      let newSeq = '';
+      let attempts = 0;
+      do {
+        patternState.sequence = Array.from(
+          { length: patternState.length },
+          () => PATTERN_SHAPES[Math.floor(Math.random() * PATTERN_SHAPES.length)].id
+        );
+        newSeq = patternState.sequence.join(',');
+        attempts += 1;
+      } while (newSeq === appData.rotation.lastPatternSeq && attempts < 10);
+      appData.rotation.lastPatternSeq = newSeq;
+      saveData();
+
+      document.getElementById('pattern-start-area').classList.add('hidden');
+      document.getElementById('pattern-input-area').classList.add('hidden');
+      document.getElementById('pattern-feedback').classList.add('hidden');
+      document.getElementById('pattern-status').textContent = 'Watch closely...';
+      document.getElementById('pattern-big-display').textContent = '•';
+
+      let i = 0;
+      const showNext = () => {
+        if (i < patternState.sequence.length) {
+          document.getElementById('pattern-big-display').textContent = shapeIcon(patternState.sequence[i]);
+          i += 1;
+          setTimeout(() => {
+            document.getElementById('pattern-big-display').textContent = '';
+            setTimeout(showNext, 350);
+          }, 900);
+        } else {
+          patternState.showing = false;
+          document.getElementById('pattern-status').textContent = 'Tap the shapes in the SAME order:';
+          document.getElementById('pattern-big-display').textContent = '?';
+          document.getElementById('pattern-user-entry').textContent = '_';
+          document.getElementById('pattern-input-area').classList.remove('hidden');
+        }
+      };
+
+      setTimeout(showNext, 600);
+    }
+
+    function renderPatternEntry() {
+      const entryEl = document.getElementById('pattern-user-entry');
+      entryEl.textContent = patternState.userInput.length
+        ? patternState.userInput.map(shapeIcon).join(' ')
+        : '_';
+    }
+
+    function tapPatternKey(shapeId) {
+      if (patternState.userInput.length >= 9) return;
+      patternState.userInput.push(shapeId);
+      renderPatternEntry();
+    }
+
+    function clearPatternEntry() {
+      patternState.userInput = [];
+      renderPatternEntry();
+    }
+
+    function backspacePatternEntry() {
+      patternState.userInput.pop();
+      renderPatternEntry();
+    }
+
+    function checkPatternSequence() {
+      document.getElementById('pattern-input-area').classList.add('hidden');
+      const fb = document.getElementById('pattern-feedback');
+      const title = document.getElementById('pattern-feedback-title');
+      const text = document.getElementById('pattern-feedback-text');
+      fb.classList.remove('hidden');
+      trackAttempt('patterns');
+
+      const isCorrect = patternState.userInput.length === patternState.sequence.length &&
+        patternState.userInput.every((val, idx) => val === patternState.sequence[idx]);
+
+      if (isCorrect) {
+        const pts = patternState.length * 5;
+        addPoints('patterns', pts);
+        fb.className = 'rounded-2xl p-5 text-center space-y-2 border-2 bg-sageLight border-sage/40';
+        title.textContent = 'Spot On! 🎉';
+        text.textContent = `You matched the pattern of ${patternState.length} shapes correctly and earned +${pts} points! ⭐ Let's gently try one more shape!`;
+        if (patternState.length > appData.bestPatternSpan) {
+          appData.bestPatternSpan = patternState.length;
+        }
+        patternState.length = Math.min(8, patternState.length + 1);
+        appData.rotation.patternRound = (appData.rotation.patternRound || 1) + 1;
+        recordExerciseCompletion('patterns');
+      } else {
+        fb.className = 'rounded-2xl p-5 text-center space-y-2 border-2 bg-amberLight border-amberWarm/40';
+        title.textContent = 'Good Effort! 🌱';
+        text.textContent = `The pattern was ${patternState.sequence.map(shapeIcon).join(' ')}. We'll keep it comfortable and try again with a fresh pattern.`;
+        patternState.length = Math.max(3, patternState.length - 1);
+        appData.rotation.patternRound = (appData.rotation.patternRound || 1) + 1;
+        saveData();
+      }
+
+      updatePatternUI();
     }
 
     // ---------------------------------------------------------
@@ -1917,6 +2274,25 @@
       document.getElementById('word-hint-box').classList.add('hidden');
       document.getElementById('word-feedback').classList.add('hidden');
       document.getElementById('word-hint-text').textContent = entry.hint;
+
+      renderWordSetScores();
+    }
+
+    function renderWordSetScores() {
+      const container = document.getElementById('word-set-scores');
+      if (!container) return;
+      const { setIdx: currentSetIdx } = getCurrentWordEntry();
+
+      container.innerHTML = WORD_SETS.map((set, idx) => {
+        const isCurrent = idx === currentSetIdx;
+        const score = appData.wordSetScores[idx] || 0;
+        return `
+          <div class="p-3 rounded-xl border-2 text-sm ${isCurrent ? 'bg-sageLight border-sage' : 'bg-cream border-softBorder'}">
+            <div class="font-semibold text-navy">${idx + 1}. ${set.name}</div>
+            <div class="text-navy/70 mt-1">${score ? `${score} pts earned` : 'Not played yet'}</div>
+          </div>
+        `;
+      }).join('');
     }
 
     function revealWordHint() {
@@ -1953,7 +2329,11 @@
           const pts = wordState.answerRevealed ? 10 : 25;
           addPoints('words', pts, 'bestWordScore', pts);
           appData.wordsSolvedToday += 1;
+          const { setIdx: solvedSetIdx } = getCurrentWordEntry();
+          appData.wordSetScores[solvedSetIdx] = (appData.wordSetScores[solvedSetIdx] || 0) + pts;
+          saveData();
           recordExerciseCompletion('words');
+          renderWordSetScores();
           fb.className = 'rounded-2xl p-4 border-2 max-w-md mx-auto bg-sageLight border-sage/40 text-navy';
           txt.textContent = `Wonderful! "${entry.word}" is correct! (+${pts} points ⭐)`;
         } else {
@@ -1967,6 +2347,7 @@
     }
 
     function nextWord() {
+      trackAttempt('words');
       const setIdx = (appData.rotation.wordSetIndex || 0) % WORD_SETS.length;
       const currentSet = WORD_SETS[setIdx];
       let nextWordIdx = (appData.rotation.wordInSetIndex || 0) + 1;
@@ -2212,6 +2593,8 @@
         `;
         qContainer.appendChild(card);
       });
+
+      renderHindiStoryScores();
     }
 
     function selectHindiOption(qIdx, oIdx) {
@@ -2253,6 +2636,7 @@
       // Check if all 3 questions are answered
       if (Object.keys(hindiState.answered).length === story.questions.length && !hindiState.completedStory) {
         hindiState.completedStory = true;
+        trackAttempt('hindi');
         const allCorrect = hindiState.correctCount === story.questions.length;
         const bonusPts = allCorrect ? 20 : 0;
         if (bonusPts > 0) addPoints('hindi', bonusPts);
@@ -2261,6 +2645,10 @@
         if (!appData.bestHindiScore || storyTotal > appData.bestHindiScore) {
           appData.bestHindiScore = storyTotal;
         }
+        appData.hindiStoryScores[hindiState.storyIndex] = Math.max(
+          appData.hindiStoryScores[hindiState.storyIndex] || 0,
+          storyTotal
+        );
         if (!appData.rotation.hindiCompletedStories.includes(hindiState.storyIndex)) {
           appData.rotation.hindiCompletedStories.push(hindiState.storyIndex);
         }
@@ -2281,7 +2669,27 @@
           text.textContent = `आपने ${story.questions.length} में से ${hindiState.correctCount} प्रश्नों के सही उत्तर दिए और +${storyTotal} अंक अर्जित किए।`;
         }
         banner.classList.remove('hidden');
+        renderHindiStoryScores();
       }
+    }
+
+    function renderHindiStoryScores() {
+      const container = document.getElementById('hindi-story-scores');
+      if (!container) return;
+      const doneList = appData.rotation.hindiCompletedStories || [];
+      const maxPerStory = MAX_PER_ROUND.hindi;
+
+      container.innerHTML = HINDI_STORIES.map((story, idx) => {
+        const isDone = doneList.includes(idx);
+        const isCurrent = idx === hindiState.storyIndex;
+        const score = appData.hindiStoryScores[idx] || 0;
+        return `
+          <div class="p-3 rounded-xl border-2 text-sm ${isCurrent ? 'bg-sageLight border-sage' : 'bg-cream border-softBorder'}">
+            <div class="font-semibold text-navy">${idx + 1}. ${story.title}</div>
+            <div class="text-navy/70 mt-1">${isDone ? `${score} / ${maxPerStory} अंक` : 'अभी तक पूरा नहीं हुआ'}</div>
+          </div>
+        `;
+      }).join('');
     }
 
     function retryHindiStory() {
@@ -2309,14 +2717,26 @@
       { key: 'numbers', icon: '🔢', label: 'Number Sequence Focus' },
       { key: 'words', icon: '🔤', label: 'Word Association' },
       { key: 'hindi', icon: '📖', label: 'हिंदी पठन (Hindi Reading)' },
+      { key: 'patterns', icon: '🔷', label: 'Pattern & Shape Repeat' },
     ];
+
+    // Max points achievable in a single round of each exercise — used as the
+    // "expected marks" benchmark (max-per-round × attempts) on the Admin Dashboard.
+    const MAX_PER_ROUND = {
+      memory: 51,
+      shopping: 80,
+      numbers: 55,
+      words: 25,
+      hindi: 65,
+      patterns: 40,
+    };
 
     function renderProgressView() {
       const doneCount = Object.values(appData.todayDone).filter(Boolean).length;
       document.getElementById('prog-total-score').textContent = appData.totalScore || 0;
       document.getElementById('prog-today-score').textContent = appData.todayScore || 0;
       document.getElementById('prog-streak').textContent = appData.streak;
-      document.getElementById('prog-today').textContent = `${doneCount} / 5`;
+      document.getElementById('prog-today').textContent = `${doneCount} / ${EXERCISE_LABELS.length}`;
 
       // Render Scoreboard / Best Scores
       const sbEl = document.getElementById('prog-scoreboard');
@@ -2326,6 +2746,7 @@
         { icon: '🔢', name: 'Number Sequence', total: appData.scoresByExercise.numbers || 0, best: `${appData.bestNumberSpan} digits` },
         { icon: '🔤', name: 'Word Association', total: appData.scoresByExercise.words || 0, best: appData.bestWordScore ? `${appData.bestWordScore} pts` : '—' },
         { icon: '📖', name: 'हिंदी पठन (Hindi)', total: appData.scoresByExercise.hindi || 0, best: appData.bestHindiScore ? `${appData.bestHindiScore} pts` : '—' },
+        { icon: '🔷', name: 'Pattern & Shape Repeat', total: appData.scoresByExercise.patterns || 0, best: `${appData.bestPatternSpan} shapes` },
       ];
       sbEl.innerHTML = sbItems.map(item => `
         <div class="bg-white border-2 border-softBorder rounded-2xl p-4 flex items-center justify-between gap-3">
@@ -2449,7 +2870,8 @@
         d.bestMemoryScore || 0,
         d.bestShoppingScore || 0,
         d.bestWordScore || 0,
-        d.bestHindiScore || 0
+        d.bestHindiScore || 0,
+        (d.bestPatternSpan || 0) * 5
       );
     }
 
@@ -2464,6 +2886,49 @@
       return `${day}-${month}-${dt.getFullYear()} ${hours}:${minutes}`;
     }
 
+    function renderAdminActivityDetail(d, rowId) {
+      const doneObj = d.todayDone || {};
+      const pendingLabels = EXERCISE_LABELS.filter(ex => !doneObj[ex.key]).map(ex => ex.label);
+
+      const activityRows = EXERCISE_LABELS.map(ex => {
+        const score = (d.scoresByExercise && d.scoresByExercise[ex.key]) || 0;
+        const attempts = (d.attemptsByExercise && d.attemptsByExercise[ex.key]) || 0;
+        const expected = attempts * (MAX_PER_ROUND[ex.key] || 0);
+        const completed = doneObj[ex.key] ? '✓ Yes' : '— Not yet';
+        return `
+          <tr class="border-b border-softBorder/60">
+            <td class="py-1.5 pr-4 text-navy/85">${ex.icon} ${ex.label}</td>
+            <td class="py-1.5 pr-4">${completed}</td>
+            <td class="py-1.5 pr-4 font-semibold text-navy">${score} / ${expected}</td>
+            <td class="py-1.5 pr-4">${attempts}</td>
+          </tr>
+        `;
+      }).join('');
+
+      return `
+        <tr id="${rowId}" class="hidden bg-cream/60">
+          <td colspan="7" class="py-4 px-4">
+            <p class="text-sm font-bold text-navy mb-3">
+              Pending today: ${pendingLabels.length ? pendingLabels.join(', ') : 'All exercises completed today! 🎉'}
+            </p>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr class="border-b border-softBorder">
+                    <th class="py-1.5 pr-4 font-bold text-navy/70">Activity</th>
+                    <th class="py-1.5 pr-4 font-bold text-navy/70">Completed Today</th>
+                    <th class="py-1.5 pr-4 font-bold text-navy/70">Score / Expected (lifetime)</th>
+                    <th class="py-1.5 pr-4 font-bold text-navy/70">Attempts (lifetime)</th>
+                  </tr>
+                </thead>
+                <tbody>${activityRows}</tbody>
+              </table>
+            </div>
+          </td>
+        </tr>
+      `;
+    }
+
     async function renderAdminView() {
       const statusEl = document.getElementById('admin-status');
       const bodyEl = document.getElementById('admin-table-body');
@@ -2476,18 +2941,25 @@
         const users = await window.fbLoadAllUsers();
         statusEl.textContent = `${users.length} user${users.length === 1 ? '' : 's'} found.`;
 
-        bodyEl.innerHTML = users.map(u => {
+        bodyEl.innerHTML = users.map((u, idx) => {
           const d = u.data || {};
-          const doneCount = Object.values(d.todayDone || {}).filter(Boolean).length;
+          const doneCount = EXERCISE_LABELS.filter(ex => (d.todayDone || {})[ex.key]).length;
+          const detailRowId = `admin-detail-${idx}`;
           return `
             <tr class="border-b border-softBorder">
               <td class="py-2 pr-4 font-semibold text-navy">${u.email}</td>
               <td class="py-2 pr-4 text-amberWarm font-bold">${d.totalScore || 0}</td>
               <td class="py-2 pr-4 text-sage font-bold">${getBestScore(d)}</td>
               <td class="py-2 pr-4">${d.streak || 0} 🔥</td>
-              <td class="py-2 pr-4">${doneCount} / 5</td>
+              <td class="py-2 pr-4">${doneCount} / ${EXERCISE_LABELS.length}</td>
               <td class="py-2 pr-4 text-navy/70">${formatAdminLastActive(d)}</td>
+              <td class="py-2 pr-4">
+                <button onclick="document.getElementById('${detailRowId}').classList.toggle('hidden')" class="text-sage font-semibold hover:underline text-sm">
+                  View Details
+                </button>
+              </td>
             </tr>
+            ${renderAdminActivityDetail(d, detailRowId)}
           `;
         }).join('');
       } catch (e) {
