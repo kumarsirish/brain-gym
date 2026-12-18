@@ -2892,7 +2892,10 @@
 
       const activityRows = EXERCISE_LABELS.map(ex => {
         const score = (d.scoresByExercise && d.scoresByExercise[ex.key]) || 0;
-        const attempts = (d.attemptsByExercise && d.attemptsByExercise[ex.key]) || 0;
+        let attempts = (d.attemptsByExercise && d.attemptsByExercise[ex.key]) || 0;
+        // Attempt tracking was added after some scores were already earned;
+        // estimate at least 1 attempt so old activity doesn't show "Expected" as 0.
+        if (attempts === 0 && score > 0) attempts = 1;
         const expected = attempts * (MAX_PER_ROUND[ex.key] || 0);
         const completed = doneObj[ex.key] ? '✓ Yes' : '— Not yet';
         return `
