@@ -1,0 +1,99 @@
+    /* Base accessible font sizing controlled by root class */
+    html {
+      font-size: 18px;
+      scroll-behavior: smooth;
+    }
+    html.font-large {
+      font-size: 20px;
+    }
+    html.font-xlarge {
+      font-size: 22px;
+    }
+
+    body {
+      background-color: #FAF7F2;
+      color: #1B3644;
+      font-family: 'Inter', system-ui, sans-serif;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Gentle fade-in animation for view switching */
+    .fade-in {
+      animation: fadeIn 0.35s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Celebration confetti shown on exercise completion */
+    #confetti-container {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 60;
+      overflow: hidden;
+    }
+    .confetti-piece {
+      position: absolute;
+      top: -20px;
+      width: 10px;
+      height: 14px;
+      opacity: 0.9;
+      animation: confetti-fall linear forwards;
+    }
+    @keyframes confetti-fall {
+      0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(105vh) rotate(540deg); opacity: 0; }
+    }
+
+    /* Memory Card Flip styling */
+    .card-scene {
+      perspective: 1000px;
+    }
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    .card-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .card-back {
+      transform: rotateY(180deg);
+    }
+
+    /* Clear focus outlines for keyboard and accessibility */
+    button:focus-visible,
+    input:focus-visible {
+      outline: 3px solid #C67D24;
+      outline-offset: 3px;
+    }
+
+    /* Soft elevated card feel */
+    .warm-card {
+      background: #FFFFFF;
+      border: 2px solid #E5DEC9;
+      box-shadow: 0 4px 14px rgba(27, 54, 68, 0.05);
+    }
+    .warm-card-interactive {
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .warm-card-interactive:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(27, 54, 68, 0.09);
+      border-color: #4F7A65;
+    }
