@@ -41,3 +41,11 @@
       snap.forEach(docSnap => results.push({ email: docSnap.id, data: docSnap.data() }));
       return results;
     };
+
+    // Quiz content (Hindi stories, shopping lists, word sets, memory themes) lives in
+    // the 'content' collection so it can be edited in Firestore without a redeploy.
+    window.fbLoadContent = async function (contentId) {
+      await window.fbReady;
+      const snap = await getDoc(doc(db, 'content', contentId));
+      return snap.exists() ? snap.data() : null;
+    };
