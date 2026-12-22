@@ -120,7 +120,7 @@
           🃏 Memory Match
         </button>
         <button onclick="navigateTo('shopping')" data-nav="shopping" class="nav-btn shrink-0 px-4 py-2 rounded-xl font-semibold text-sm sm:text-base transition-all border-2">
-          🧺 Shopping List
+          📛 Names
         </button>
         <button onclick="navigateTo('numbers')" data-nav="numbers" class="nav-btn shrink-0 px-4 py-2 rounded-xl font-semibold text-sm sm:text-base transition-all border-2">
           🔢 Numbers
@@ -207,20 +207,20 @@
             </div>
           </button>
 
-          <!-- Card 2: Shopping List Recall -->
+          <!-- Card 2: Names Recall -->
           <button onclick="navigateTo('shopping')" class="warm-card warm-card-interactive rounded-3xl p-6 text-left flex flex-col justify-between h-full">
             <div>
               <div class="flex items-start justify-between gap-3 mb-4">
                 <div class="w-14 h-14 rounded-2xl bg-amberLight border border-amberWarm/20 flex items-center justify-center text-3xl">
-                  🧺
+                  📛
                 </div>
                 <span id="badge-home-shopping" class="hidden px-3 py-1 rounded-full text-xs font-bold bg-sage text-white">
                   ✓ Done Today
                 </span>
               </div>
-              <h4 class="font-serif text-2xl font-bold text-navy mb-2">Shopping List Recall</h4>
+              <h4 class="font-serif text-2xl font-bold text-navy mb-2">Names Recall</h4>
               <p class="text-navy/80 text-base leading-relaxed">
-                Practice everyday memory by reading a short grocery list, then picking the items you saw.
+                Practice everyday memory by reading a short list of names, then picking the ones you saw.
               </p>
             </div>
             <div class="mt-5 pt-4 border-t border-softBorder flex items-center justify-between text-amberWarm font-bold">
@@ -376,7 +376,8 @@
 
         <!-- Per-Theme Score Overview -->
         <div class="bg-white rounded-2xl p-5 border-2 border-softBorder">
-          <h4 class="text-lg font-bold text-navy mb-3">Your Score on Each Theme</h4>
+          <h4 class="text-lg font-bold text-navy mb-1">Your Score on Each Theme</h4>
+          <p class="text-navy/60 text-sm mb-3">Tap a theme to play it.</p>
           <div id="memory-theme-scores" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
             <!-- Populated by JS -->
           </div>
@@ -389,10 +390,10 @@
       <div class="warm-card rounded-3xl p-6 sm:p-8 space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 class="font-serif text-3xl font-bold text-navy">Shopping List Recall</h2>
-            <p class="text-navy/80 mt-1">Study the everyday items below, then pick them from the shelf.</p>
+            <h2 class="font-serif text-3xl font-bold text-navy">Names Recall</h2>
+            <p class="text-navy/80 mt-1">Study the names below, then pick the ones you saw.</p>
             <span id="shop-set-badge" class="inline-block mt-2 px-3 py-1 rounded-xl bg-amberLight border border-amberWarm/30 text-amberWarm font-semibold text-xs sm:text-sm">
-              List 1 of 4: Weekly Kitchen Staples
+              List 1 of 4: Fruits
             </span>
           </div>
           <button onclick="startShoppingRound()" class="self-start px-5 py-2.5 rounded-xl bg-white border-2 border-softBorder font-semibold text-navy hover:border-amberWarm hover:text-amberWarm transition-colors">
@@ -467,7 +468,8 @@
 
         <!-- Per-List Score Overview -->
         <div class="bg-white rounded-2xl p-5 border-2 border-softBorder">
-          <h4 class="text-lg font-bold text-navy mb-3">Your Score on Each List</h4>
+          <h4 class="text-lg font-bold text-navy mb-1">Your Score on Each List</h4>
+          <p class="text-navy/60 text-sm mb-3">Tap a list to practice it.</p>
           <div id="shopping-list-scores" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
             <!-- Populated by JS -->
           </div>
@@ -644,7 +646,8 @@
 
         <!-- Per-Set Score Overview -->
         <div class="bg-white rounded-2xl p-5 border-2 border-softBorder">
-          <h4 class="text-lg font-bold text-navy mb-3">Your Score on Each Set</h4>
+          <h4 class="text-lg font-bold text-navy mb-1">Your Score on Each Set</h4>
+          <p class="text-navy/60 text-sm mb-3">Tap a set to start on its words.</p>
           <div id="word-set-scores" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
             <!-- Populated by JS -->
           </div>
@@ -685,7 +688,8 @@
 
         <!-- Per-Story Score Overview -->
         <div class="bg-white rounded-2xl p-5 border-2 border-softBorder">
-          <h4 class="text-lg font-bold text-navy mb-3">आपके अंक — हर कहानी पर (Your Score on Each Story)</h4>
+          <h4 class="text-lg font-bold text-navy mb-1">आपके अंक — हर कहानी पर (Your Score on Each Story)</h4>
+          <p class="text-navy/60 text-sm mb-3">कहानी पढ़ने के लिए उस पर टैप करें (Tap a story to read it).</p>
           <div id="hindi-story-scores" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
             <!-- Populated by JS -->
           </div>

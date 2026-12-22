@@ -1,0 +1,12 @@
+{
+  "name": "brain-gym-content-scripts",
+  "private": true,
+  "description": "One-off maintenance scripts (quiz content seeding). Not part of the deployed static site.",
+  "type": "module",
+  "scripts": {
+    "seed-content": "node scripts/seed-content.mjs"
+  },
+  "dependencies": {
+    "firebase": "^12.5.0"
+  }
+}

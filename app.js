@@ -255,7 +255,11 @@
     // 1b. LOGIN GATE (Email Entry & Per-User Cloud Sync)
     // ---------------------------------------------------------
     function isValidEmail(email) {
-      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+      // Local part: letters, digits, and common separators. Domain: letters, digits,
+      // dots, hyphens, ending in a letters-only TLD of 2+ characters. Rejects stray
+      // trailing characters like backslashes, quotes, or spaces that a looser pattern
+      // would silently accept (e.g. "name@domain.com\").
+      return /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(email);
     }
 
     async function submitLoginEmail() {
@@ -274,8 +278,47 @@
       await bootWithEmail(email);
     }
 
+    async function loadAllContent() {
+      try {
+        const [memory, shopping, words, hindi] = await Promise.all([
+          window.fbLoadContent('memoryThemes'),
+          window.fbLoadContent('shoppingSets'),
+          window.fbLoadContent('wordSets'),
+          window.fbLoadContent('hindiStories'),
+        ]);
+        if (memory && Array.isArray(memory.themes)) MEMORY_THEMES = memory.themes;
+        if (shopping && Array.isArray(shopping.sets)) SHOPPING_SETS = shopping.sets;
+        if (words && Array.isArray(words.sets)) WORD_SETS = words.sets;
+        if (hindi && Array.isArray(hindi.stories)) HINDI_STORIES = hindi.stories;
+      } catch (e) {
+        // Offline or cloud unavailable: keep using the hardcoded fallback content
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 1c. ACTIVE CONTENT HELPERS (skip disabled items in rotation/pickers)
+    // ---------------------------------------------------------
+    function isContentActive(item) {
+      return item.active !== false;
+    }
+
+    function getNextActiveIndex(items, fromIdx) {
+      const n = items.length;
+      for (let step = 1; step <= n; step++) {
+        const idx = (fromIdx + step) % n;
+        if (isContentActive(items[idx])) return idx;
+      }
+      return fromIdx; // nothing active: fall back to wherever we were
+    }
+
+    function resolveActiveIndex(items, idx) {
+      if (items[idx] && isContentActive(items[idx])) return idx;
+      return getNextActiveIndex(items, idx);
+    }
+
     async function bootWithEmail(email) {
       currentUserEmail = email;
+      await loadAllContent();
 
       try {
         const remote = await window.fbLoadUserData(email);
@@ -415,12 +458,16 @@
     // ---------------------------------------------------------
     // 3. EXERCISE 1: MEMORY MATCH (Card Pairs with Rotating Themes)
     // ---------------------------------------------------------
-    const MEMORY_THEMES = [
-      { name: 'Home & Tea', icons: ['☕', '🌸', '📚', '⏰', '🐦', '🌳', '🍎', '🏡'] },
-      { name: 'Fruits & Veggies', icons: ['🍌', '🥕', '🍅', '🍇', '🍊', '🥦', '🍓', '🌽'] },
-      { name: 'Nature & Weather', icons: ['☀️', '🌧️', '🌈', '🍃', '🦋', '🌼', '🌙', '⭐'] },
-      { name: 'Travel & Music', icons: ['🚂', '✈️', '🎵', '🎸', '📷', '🗺️', '⛵', '🎧'] },
+    // Hardcoded fallback content, used if Firestore content hasn't loaded yet
+    // (offline, first-ever boot before seeding, or a Firestore read error).
+    const DEFAULT_MEMORY_THEMES = [
+      { name: 'Home & Tea', icons: ['☕', '🌸', '📚', '⏰', '🐦', '🌳', '🍎', '🏡'], active: true },
+      { name: 'Fruits & Veggies', icons: ['🍌', '🥕', '🍅', '🍇', '🍊', '🥦', '🍓', '🌽'], active: true },
+      { name: 'Nature & Weather', icons: ['☀️', '🌧️', '🌈', '🍃', '🦋', '🌼', '🌙', '⭐'], active: true },
+      { name: 'Travel & Music', icons: ['🚂', '✈️', '🎵', '🎸', '📷', '🗺️', '⛵', '🎧'], active: true },
     ];
+    let MEMORY_THEMES = DEFAULT_MEMORY_THEMES;
+
     let memoryState = {
       initialized: false,
       difficulty: 'easy',
@@ -441,7 +488,7 @@
       return copy;
     }
 
-    function initMemoryGame(difficulty = 'easy') {
+    function initMemoryGame(difficulty = 'easy', themeIdxOverride = null) {
       memoryState.initialized = true;
       memoryState.difficulty = difficulty;
       memoryState.totalPairs = difficulty === 'easy' ? 6 : 8;
@@ -450,7 +497,14 @@
       memoryState.moves = 0;
       memoryState.locked = false;
 
-      const themeIdx = (appData.rotation.memoryThemeIndex || 0) % MEMORY_THEMES.length;
+      if (themeIdxOverride !== null) {
+        appData.rotation.memoryThemeIndex = themeIdxOverride;
+      } else {
+        appData.rotation.memoryThemeIndex = resolveActiveIndex(MEMORY_THEMES, appData.rotation.memoryThemeIndex || 0);
+      }
+      saveData();
+
+      const themeIdx = appData.rotation.memoryThemeIndex % MEMORY_THEMES.length;
       const currentTheme = MEMORY_THEMES[themeIdx];
       const themeBadge = document.getElementById('mem-theme-badge');
       if (themeBadge) {
@@ -510,13 +564,17 @@
       const currentThemeIdx = (appData.rotation.memoryThemeIndex || 0) % MEMORY_THEMES.length;
 
       container.innerHTML = MEMORY_THEMES.map((theme, idx) => {
+        if (!isContentActive(theme)) return '';
         const isCurrent = idx === currentThemeIdx;
         const score = appData.memoryThemeScores[idx];
         return `
-          <div class="p-3 rounded-xl border-2 text-sm ${isCurrent ? 'bg-sageLight border-sage' : 'bg-cream border-softBorder'}">
-            <div class="font-semibold text-navy">${idx + 1}. ${theme.name}</div>
+          <button onclick="initMemoryGame(memoryState.difficulty, ${idx})" class="p-3 rounded-xl border-2 text-sm text-left transition-colors ${isCurrent ? 'bg-sageLight border-sage' : 'bg-cream border-softBorder hover:border-sage'}">
+            <div class="font-semibold text-navy flex items-center justify-between gap-2">
+              <span>${idx + 1}. ${theme.name}</span>
+              ${score ? '<span class="text-sage">✓</span>' : ''}
+            </div>
             <div class="text-navy/70 mt-1">${score ? `Best: ${score} pts` : 'Not played yet'}</div>
-          </div>
+          </button>
         `;
       }).join('');
     }
@@ -568,8 +626,8 @@
               totalPts
             );
 
-            // Rotate to the next theme for the next game
-            appData.rotation.memoryThemeIndex = ((appData.rotation.memoryThemeIndex || 0) + 1) % MEMORY_THEMES.length;
+            // Rotate to the next active theme for the next game
+            appData.rotation.memoryThemeIndex = getNextActiveIndex(MEMORY_THEMES, appData.rotation.memoryThemeIndex || 0);
             saveData();
             const nextThemeName = MEMORY_THEMES[appData.rotation.memoryThemeIndex].name;
 
@@ -595,76 +653,81 @@
     // ---------------------------------------------------------
     // 4. EXERCISE 2: SHOPPING LIST RECALL (Rotating Lists)
     // ---------------------------------------------------------
-    const SHOPPING_SETS = [
+    const DEFAULT_SHOPPING_SETS = [
       {
-        name: 'Weekly Kitchen Staples',
+        name: 'Fruits',
+        active: true,
+        pool: [
+          { name: 'Mango', icon: '🥭' },
+          { name: 'Apple', icon: '🍎' },
+          { name: 'Banana', icon: '🍌' },
+          { name: 'Orange', icon: '🍊' },
+          { name: 'Grapes', icon: '🍇' },
+          { name: 'Watermelon', icon: '🍉' },
+          { name: 'Pineapple', icon: '🍍' },
+          { name: 'Strawberry', icon: '🍓' },
+          { name: 'Peach', icon: '🍑' },
+          { name: 'Pear', icon: '🍐' },
+          { name: 'Cherry', icon: '🍒' },
+          { name: 'Coconut', icon: '🥥' },
+        ]
+      },
+      {
+        name: 'Groceries',
+        active: true,
         pool: [
           { name: 'Rice', icon: '🍚' },
           { name: 'Dal', icon: '🫘' },
           { name: 'Flour', icon: '🌾' },
           { name: 'Sugar', icon: '🧂' },
           { name: 'Oil', icon: '🫗' },
-          { name: 'Salt', icon: '🧂' },
-          { name: 'Oats', icon: '🥣' },
-          { name: 'Pasta', icon: '🍝' },
-          { name: 'Bread', icon: '🍞' },
-          { name: 'Nuts', icon: '🥜' },
-          { name: 'Honey', icon: '🍯' },
-          { name: 'Jam', icon: '🫙' },
-        ]
-      },
-      {
-        name: 'Morning Breakfast & Tea',
-        pool: [
+          { name: 'Tea', icon: '🍵' },
           { name: 'Milk', icon: '🥛' },
-          { name: 'Tea Bags', icon: '🍵' },
-          { name: 'Coffee', icon: '☕' },
+          { name: 'Bread', icon: '🍞' },
           { name: 'Eggs', icon: '🥚' },
-          { name: 'Bananas', icon: '🍌' },
           { name: 'Butter', icon: '🧈' },
-          { name: 'Toast', icon: '🍞' },
-          { name: 'Oranges', icon: '🍊' },
-          { name: 'Cheese', icon: '🧀' },
-          { name: 'Yogurt', icon: '🥣' },
-          { name: 'Apples', icon: '🍎' },
+          { name: 'Honey', icon: '🍯' },
           { name: 'Biscuits', icon: '🍪' },
         ]
       },
       {
-        name: 'Fresh Produce & Spices',
+        name: 'Common Names',
+        active: true,
         pool: [
-          { name: 'Tomatoes', icon: '🍅' },
-          { name: 'Carrots', icon: '🥕' },
-          { name: 'Potatoes', icon: '🥔' },
-          { name: 'Onions', icon: '🧅' },
-          { name: 'Garlic', icon: '🧄' },
-          { name: 'Lemon', icon: '🍋' },
-          { name: 'Chilli', icon: '🌶️' },
-          { name: 'Spinach', icon: '🥬' },
-          { name: 'Cucumber', icon: '🥒' },
-          { name: 'Ginger', icon: '🫚' },
-          { name: 'Peas', icon: '🫛' },
-          { name: 'Broccoli', icon: '🥦' },
+          { name: 'Ramesh', icon: '👨' },
+          { name: 'Sita', icon: '👩' },
+          { name: 'Mohan', icon: '👨' },
+          { name: 'Geeta', icon: '👩' },
+          { name: 'Suresh', icon: '👨' },
+          { name: 'Anita', icon: '👩' },
+          { name: 'Rajesh', icon: '👨' },
+          { name: 'Kavita', icon: '👩' },
+          { name: 'Vijay', icon: '👨' },
+          { name: 'Sunita', icon: '👩' },
+          { name: 'Arjun', icon: '👨' },
+          { name: 'Meera', icon: '👩' },
         ]
       },
       {
-        name: 'Puja & Home Essentials',
+        name: 'Family Relations',
+        active: true,
         pool: [
-          { name: 'Flowers', icon: '🌼' },
-          { name: 'Lamp', icon: '🪔' },
-          { name: 'Soap', icon: '🧼' },
-          { name: 'Napkins', icon: '🧻' },
-          { name: 'Candles', icon: '🕯️' },
-          { name: 'Sponge', icon: '🧽' },
-          { name: 'Coconut', icon: '🥥' },
-          { name: 'Sweets', icon: '🍬' },
-          { name: 'Towel', icon: '🧺' },
-          { name: 'Brush', icon: '🪥' },
-          { name: 'Bucket', icon: '🪣' },
-          { name: 'Water', icon: '💧' },
+          { name: 'Mother', icon: '👩' },
+          { name: 'Father', icon: '👨' },
+          { name: 'Grandmother', icon: '👵' },
+          { name: 'Grandfather', icon: '👴' },
+          { name: 'Sister', icon: '👧' },
+          { name: 'Brother', icon: '👦' },
+          { name: 'Daughter', icon: '👧' },
+          { name: 'Son', icon: '👦' },
+          { name: 'Aunt', icon: '👩' },
+          { name: 'Uncle', icon: '👨' },
+          { name: 'Niece', icon: '👧' },
+          { name: 'Nephew', icon: '👦' },
         ]
       }
     ];
+    let SHOPPING_SETS = DEFAULT_SHOPPING_SETS;
 
     let shopState = {
       initialized: false,
@@ -719,8 +782,15 @@
       }, 1000);
     }
 
-    function startShoppingRound() {
-      const setIdx = (appData.rotation.shoppingListIndex || 0) % SHOPPING_SETS.length;
+    function startShoppingRound(setIdxOverride = null) {
+      if (setIdxOverride !== null) {
+        appData.rotation.shoppingListIndex = setIdxOverride;
+      } else {
+        appData.rotation.shoppingListIndex = resolveActiveIndex(SHOPPING_SETS, appData.rotation.shoppingListIndex || 0);
+      }
+      saveData();
+
+      const setIdx = appData.rotation.shoppingListIndex % SHOPPING_SETS.length;
       const currentSet = SHOPPING_SETS[setIdx];
       const setBadge = document.getElementById('shop-set-badge');
       if (setBadge) {
@@ -809,8 +879,8 @@
         pointsEarned
       );
 
-      // Rotate to the next shopping list for the next round
-      appData.rotation.shoppingListIndex = ((appData.rotation.shoppingListIndex || 0) + 1) % SHOPPING_SETS.length;
+      // Rotate to the next active list for the next round
+      appData.rotation.shoppingListIndex = getNextActiveIndex(SHOPPING_SETS, appData.rotation.shoppingListIndex || 0);
       saveData();
       const nextListName = SHOPPING_SETS[appData.rotation.shoppingListIndex].name;
 
@@ -844,13 +914,17 @@
       const currentListIdx = (appData.rotation.shoppingListIndex || 0) % SHOPPING_SETS.length;
 
       container.innerHTML = SHOPPING_SETS.map((set, idx) => {
+        if (!isContentActive(set)) return '';
         const isCurrent = idx === currentListIdx;
         const score = appData.shoppingListScores[idx];
         return `
-          <div class="p-3 rounded-xl border-2 text-sm ${isCurrent ? 'bg-sageLight border-sage' : 'bg-cream border-softBorder'}">
-            <div class="font-semibold text-navy">${idx + 1}. ${set.name}</div>
+          <button onclick="startShoppingRound(${idx})" class="p-3 rounded-xl border-2 text-sm text-left transition-colors ${isCurrent ? 'bg-sageLight border-sage' : 'bg-cream border-softBorder hover:border-sage'}">
+            <div class="font-semibold text-navy flex items-center justify-between gap-2">
+              <span>${idx + 1}. ${set.name}</span>
+              ${score ? '<span class="text-sage">✓</span>' : ''}
+            </div>
             <div class="text-navy/70 mt-1">${score ? `Best: ${score} pts` : 'Not played yet'}</div>
-          </div>
+          </button>
         `;
       }).join('');
     }
@@ -986,7 +1060,7 @@
         if (numState.length > appData.bestNumberSpan) {
           appData.bestNumberSpan = numState.length;
         }
-        numState.length = Math.min(8, numState.length + 1);
+        numState.length = Math.min(4, numState.length + 1);
         appData.rotation.numberRound = (appData.rotation.numberRound || 1) + 1;
         recordExerciseCompletion('numbers');
       } else {
@@ -1155,9 +1229,10 @@
     // ---------------------------------------------------------
     // 6. EXERCISE 4: WORD ASSOCIATION / UNSCRAMBLER (Rotating Sets)
     // ---------------------------------------------------------
-    const WORD_SETS = [
+    const DEFAULT_WORD_SETS = [
       {
         name: 'Home & Morning',
+        active: true,
         words: [
           { word: 'COFFEE', hint: 'A warm drink you brew in the morning.' },
           { word: 'GARDEN', hint: 'An outdoor space where flowers and vegetables grow.' },
@@ -1168,6 +1243,7 @@
       },
       {
         name: 'Kitchen & Market',
+        active: true,
         words: [
           { word: 'MARKET', hint: 'A place to buy fresh fruits and groceries.' },
           { word: 'KITCHEN', hint: 'The room where meals are prepared.' },
@@ -1178,6 +1254,7 @@
       },
       {
         name: 'Comfort & Family',
+        active: true,
         words: [
           { word: 'PILLOW', hint: 'You rest your head on it at night.' },
           { word: 'LETTER', hint: 'You write it and put it in an envelope.' },
@@ -1188,6 +1265,7 @@
       },
       {
         name: 'Nature & Outdoors',
+        active: true,
         words: [
           { word: 'SUNSET', hint: 'When the sky turns warm orange in the evening.' },
           { word: 'BREEZE', hint: 'A gentle, refreshing flow of wind.' },
@@ -1195,8 +1273,53 @@
           { word: 'TEMPLE', hint: 'A peaceful place of prayer and reflection.' },
           { word: 'RIVER', hint: 'A long flowing stream of fresh water.' },
         ]
+      },
+      {
+        name: 'Seasons & Weather',
+        active: true,
+        words: [
+          { word: 'SUMMER', hint: 'The hottest season of the year.' },
+          { word: 'WINTER', hint: 'The coldest season, when you wear warm clothes.' },
+          { word: 'RAINBOW', hint: 'A colorful arc that appears in the sky after rain.' },
+          { word: 'CLOUD', hint: 'A soft white shape floating in the sky.' },
+          { word: 'THUNDER', hint: 'The loud rumbling sound during a storm.' },
+        ]
+      },
+      {
+        name: 'Body & Health',
+        active: true,
+        words: [
+          { word: 'DOCTOR', hint: 'A person who helps you when you are unwell.' },
+          { word: 'MEDICINE', hint: 'You take this to feel better when sick.' },
+          { word: 'EXERCISE', hint: 'Moving your body to stay healthy.' },
+          { word: 'SLEEP', hint: 'Resting at night to feel fresh again.' },
+          { word: 'WATER', hint: 'You should drink plenty of this every day.' },
+        ]
+      },
+      {
+        name: 'Festivals & Celebration',
+        active: true,
+        words: [
+          { word: 'DIWALI', hint: 'The festival of lights.' },
+          { word: 'SWEETS', hint: 'Delicious treats shared during festivals.' },
+          { word: 'LANTERN', hint: 'A light hung up during celebrations.' },
+          { word: 'MUSIC', hint: 'Pleasant sounds that make you want to dance.' },
+          { word: 'DANCE', hint: 'Moving your body joyfully to music.' },
+        ]
+      },
+      {
+        name: 'Everyday Objects',
+        active: true,
+        words: [
+          { word: 'MIRROR', hint: 'You look into this to see your reflection.' },
+          { word: 'UMBRELLA', hint: 'Keeps you dry when it rains.' },
+          { word: 'WALLET', hint: 'Used to carry money and cards.' },
+          { word: 'CALENDAR', hint: 'Shows the days, months, and dates.' },
+          { word: 'TELEPHONE', hint: 'Used to talk to someone far away.' },
+        ]
       }
     ];
+    let WORD_SETS = DEFAULT_WORD_SETS;
 
     let wordState = {
       initialized: false,
@@ -1225,6 +1348,10 @@
       wordState.initialized = true;
       wordState.answerRevealed = false;
       wordState.solvedCurrent = false;
+
+      appData.rotation.wordSetIndex = resolveActiveIndex(WORD_SETS, appData.rotation.wordSetIndex || 0);
+      saveData();
+
       const { setIdx, currentSet, wordIdx, entry } = getCurrentWordEntry();
       wordState.scrambled = scrambleWord(entry.word);
 
@@ -1256,13 +1383,17 @@
       const { setIdx: currentSetIdx } = getCurrentWordEntry();
 
       container.innerHTML = WORD_SETS.map((set, idx) => {
+        if (!isContentActive(set)) return '';
         const isCurrent = idx === currentSetIdx;
         const score = appData.wordSetScores[idx] || 0;
         return `
-          <div class="p-3 rounded-xl border-2 text-sm ${isCurrent ? 'bg-sageLight border-sage' : 'bg-cream border-softBorder'}">
-            <div class="font-semibold text-navy">${idx + 1}. ${set.name}</div>
+          <button onclick="jumpToWordSet(${idx})" class="p-3 rounded-xl border-2 text-sm text-left transition-colors ${isCurrent ? 'bg-sageLight border-sage' : 'bg-cream border-softBorder hover:border-sage'}">
+            <div class="font-semibold text-navy flex items-center justify-between gap-2">
+              <span>${idx + 1}. ${set.name}</span>
+              ${score ? '<span class="text-sage">✓</span>' : ''}
+            </div>
             <div class="text-navy/70 mt-1">${score ? `${score} pts earned` : 'Not played yet'}</div>
-          </div>
+          </button>
         `;
       }).join('');
     }
@@ -1324,7 +1455,7 @@
       const currentSet = WORD_SETS[setIdx];
       let nextWordIdx = (appData.rotation.wordInSetIndex || 0) + 1;
       if (nextWordIdx >= currentSet.words.length) {
-        appData.rotation.wordSetIndex = (setIdx + 1) % WORD_SETS.length;
+        appData.rotation.wordSetIndex = getNextActiveIndex(WORD_SETS, setIdx);
         appData.rotation.wordInSetIndex = 0;
       } else {
         appData.rotation.wordInSetIndex = nextWordIdx;
@@ -1333,12 +1464,20 @@
       loadCurrentWord();
     }
 
+    function jumpToWordSet(setIdx) {
+      appData.rotation.wordSetIndex = setIdx;
+      appData.rotation.wordInSetIndex = 0;
+      saveData();
+      loadCurrentWord();
+    }
+
     // ---------------------------------------------------------
     // 7. EXERCISE 5: HINDI COMPREHENSION (हिंदी पठन)
     // ---------------------------------------------------------
-    const HINDI_STORIES = [
+    const DEFAULT_HINDI_STORIES = [
       {
         title: 'सुबह की सैर (Morning Walk)',
+        active: false, // superseded by newer stories below
         text: 'रमेश जी हर सुबह छह बजे पास के बगीचे में सैर करने जाते हैं। वहाँ ठंडी हवा चलती है और चिड़ियों की मीठी आवाज़ सुनाई देती है। वे अपने पुराने दोस्तों के साथ कुछ देर हँसी-मज़ाक करते हैं और फिर घर लौटकर अदरक वाली गरम चाय पीते हैं। इससे उनका पूरा दिन ताज़गी और खुशी से भरा रहता है।',
         questions: [
           {
@@ -1360,6 +1499,7 @@
       },
       {
         title: 'सावन की पहली बारिश (First Monsoon Rain)',
+        active: false, // superseded by newer stories below
         text: 'गर्मी के कई दिनों बाद आज दोपहर आसमान में काले बादल छा गए। कुछ ही देर में रिमझिम बारिश शुरू हो गई और मिट्टी की सोंधी खुशबू पूरे आँगन में फैल गई। सुनीता जी ने रसोई में गरमा-गरम पकौड़े बनाए और पूरा परिवार बरामदे में बैठकर बारिश का आनंद लेने लगा।',
         questions: [
           {
@@ -1381,6 +1521,7 @@
       },
       {
         title: 'शाम की चाय और परिवार (Evening Tea Time)',
+        active: false, // superseded by newer stories below
         text: 'हर रविवार शाम को दादी और दादाजी अपने पोते-पोतियों के साथ छत पर बैठते हैं। दादी उन्हें बचपन की पुरानी और मज़ेदार कहानियाँ सुनाती हैं। मेज़ पर भुने हुए चने, बिस्कुट और इलायची वाली चाय रखी होती है। सूरज डूबते ही पूरा परिवार हँसते हुए पुराने दिनों को याद करता है।',
         questions: [
           {
@@ -1402,6 +1543,7 @@
       },
       {
         title: 'दादाजी का बगीचा (Grandfather’s Garden)',
+        active: false, // superseded by newer stories below
         text: 'मोहनलाल जी ने अपने घर के छोटे-से आँगन में एक सुंदर बगीचा बनाया है। वहाँ उन्होंने तुलसी, गुलाब और गेंदे के पौधे लगाए हैं। वे रोज़ सुबह पौधों को पानी देते हैं और सूखी पत्तियाँ हटाते हैं। जब रंग-बिरंगे फूल खिलते हैं, तो तितलियाँ उन्हें देखने आती हैं।',
         questions: [
           {
@@ -1423,6 +1565,7 @@
       },
       {
         title: 'पुराना रेडियो और गाने (Old Radio & Songs)',
+        active: false, // superseded by newer stories below
         text: 'किशन जी के पास एक पुराना लकड़ी वाला रेडियो है जो उन्हें उनके पिताजी से मिला था। वे हर शाम खिड़की के पास बैठकर उस पर पुराने हिंदी गाने और समाचार सुनते हैं। कभी-कभी उनकी पोती मीरा भी उनके पास आकर बैठ जाती है और दादाजी से गायकों के नाम पूछती है।',
         questions: [
           {
@@ -1444,6 +1587,7 @@
       },
       {
         title: 'सब्ज़ी बाज़ार की सुबह (Morning Vegetable Market)',
+        active: false, // superseded by newer stories below
         text: 'कमला जी हर बुधवार सुबह अपना कपड़े का थैला लेकर ताज़ी सब्ज़ियाँ खरीदने बाज़ार जाती हैं। उन्हें पालक, टमाटर और हरी धनिया पसंद है। बाज़ार में सब्ज़ी वाले काका हमेशा मुस्कुराकर उनसे बात करते हैं और ताज़ा नींबू अलग से दे देते हैं।',
         questions: [
           {
@@ -1465,6 +1609,7 @@
       },
       {
         title: 'दीवाली की सफ़ाई और मिठाइयाँ (Diwali Preparations)',
+        active: false, // superseded by newer stories below
         text: 'दीवाली आने से एक हफ़्ते पहले घर में खूब रौनक हो जाती है। सभी लोग मिलकर घर के कोनों की सफ़ाई करते हैं और दरवाज़े पर आम के पत्तों का तोरण लगाते हैं। शाम को आँगन में मिट्टी के दीये जलाए जाते हैं और पड़ोसियों में बेसन के लड्डू बाँटे जाते हैं।',
         questions: [
           {
@@ -1486,6 +1631,7 @@
       },
       {
         title: 'पुराने दोस्त की चिट्ठी (An Old Friend’s Letter)',
+        active: false, // superseded by newer stories below
         text: 'आज सुबह डाकिया सुरेश जी के लिए एक हल्के नीले रंग का लिफ़ाफ़ा लाया। जब उन्होंने उसे खोला, तो देखा कि वह उनके स्कूल के पुराने दोस्त आनंद की चिट्ठी थी। आनंद ने अपने परिवार की कुशलता लिखी थी और अगले महीने गाँव आने का वादा किया था। यह पढ़कर सुरेश जी का मन खुशी से भर गया।',
         questions: [
           {
@@ -1504,8 +1650,185 @@
             answer: 1
           }
         ]
+      },
+      {
+        title: 'स्कूल के दिन (School Days)',
+        active: true,
+        text: 'सुधा जी को अपने स्कूल के दिन आज भी याद हैं। वे रोज़ सुबह अपनी सहेलियों के साथ पैदल स्कूल जाती थीं और रास्ते में गीत गाती थीं। कक्षा में उनकी पसंदीदा विषय हिंदी थी, और शिक्षिका उन्हें कहानियाँ सुनाया करती थीं। छुट्टी की घंटी बजते ही सब बच्चे खुशी से मैदान की ओर दौड़ पड़ते थे।',
+        questions: [
+          {
+            q: 'सुधा जी स्कूल कैसे जाती थीं?',
+            options: ['साइकिल से', 'पैदल', 'बस से', 'रिक्शा से'],
+            answer: 1
+          },
+          {
+            q: 'कक्षा में उनका पसंदीदा विषय क्या था?',
+            options: ['गणित', 'विज्ञान', 'हिंदी', 'अंग्रेज़ी'],
+            answer: 2
+          },
+          {
+            q: 'छुट्टी की घंटी बजते ही बच्चे कहाँ दौड़ पड़ते थे?',
+            options: ['कक्षा में', 'मैदान की ओर', 'घर की ओर', 'पुस्तकालय में'],
+            answer: 1
+          }
+        ]
+      },
+      {
+        title: 'रसोई की खुशबू (Kitchen Aromas)',
+        active: true,
+        text: 'दादी माँ की रसोई से हमेशा कुछ न कुछ पकने की खुशबू आती रहती थी। वे सुबह जल्दी उठकर ताज़ा पराठे बनाती थीं और साथ में घर का बना मक्खन परोसती थीं। त्योहारों पर वे हलवा और लड्डू बनाती थीं, जिनकी खुशबू पूरे घर में फैल जाती थी। बच्चे रसोई के बाहर इंतज़ार करते रहते थे।',
+        questions: [
+          {
+            q: 'दादी माँ सुबह जल्दी उठकर क्या बनाती थीं?',
+            options: ['पराठे', 'खिचड़ी', 'इडली', 'पूरी'],
+            answer: 0
+          },
+          {
+            q: 'पराठों के साथ वे क्या परोसती थीं?',
+            options: ['अचार', 'घर का बना मक्खन', 'दही', 'चटनी'],
+            answer: 1
+          },
+          {
+            q: 'त्योहारों पर वे क्या बनाती थीं?',
+            options: ['पकौड़े', 'हलवा और लड्डू', 'समोसे', 'पापड़'],
+            answer: 1
+          }
+        ]
+      },
+      {
+        title: 'पतंग उड़ाना (Flying Kites)',
+        active: true,
+        text: 'मकर संक्रांति के दिन छत पर रंग-बिरंगी पतंगें उड़ने लगती हैं। रोहन और उसके दोस्त सुबह से ही डोर और पतंग लेकर छत पर पहुँच जाते हैं। जब हवा तेज़ चलती है, तो पतंगें ऊँची उड़ान भरती हैं और बच्चे खुशी से चिल्लाते हैं। शाम को सब मिलकर तिल के लड्डू खाते हैं।',
+        questions: [
+          {
+            q: 'किस त्योहार पर पतंगें उड़ाई जाती हैं?',
+            options: ['होली', 'मकर संक्रांति', 'रक्षाबंधन', 'दशहरा'],
+            answer: 1
+          },
+          {
+            q: 'रोहन छत पर क्या लेकर पहुँचता है?',
+            options: ['गेंद', 'डोर और पतंग', 'किताबें', 'खिलौने'],
+            answer: 1
+          },
+          {
+            q: 'शाम को सब मिलकर क्या खाते हैं?',
+            options: ['तिल के लड्डू', 'जलेबी', 'बर्फी', 'पेड़े'],
+            answer: 0
+          }
+        ]
+      },
+      {
+        title: 'पड़ोसी का कुत्ता (Neighbor’s Dog)',
+        active: true,
+        text: 'पड़ोस में रहने वाला छोटा कुत्ता मोती हर शाम गली में घूमने निकलता है। वह सबको पहचानता है और पूँछ हिलाकर प्यार से स्वागत करता है। बच्चे उसे बिस्कुट खिलाना बहुत पसंद करते हैं। मोती रात को अपने घर के दरवाज़े के बाहर चुपचाप बैठा रहता है।',
+        questions: [
+          {
+            q: 'पड़ोस के कुत्ते का नाम क्या है?',
+            options: ['टॉमी', 'मोती', 'शेरू', 'राजा'],
+            answer: 1
+          },
+          {
+            q: 'मोती सबका स्वागत कैसे करता है?',
+            options: ['भौंककर', 'पूँछ हिलाकर', 'कूदकर', 'सोकर'],
+            answer: 1
+          },
+          {
+            q: 'बच्चे मोती को क्या खिलाना पसंद करते हैं?',
+            options: ['रोटी', 'बिस्कुट', 'दूध', 'फल'],
+            answer: 1
+          }
+        ]
+      },
+      {
+        title: 'ट्रेन की यात्रा (Train Journey)',
+        active: true,
+        text: 'विनोद जी को ट्रेन से यात्रा करना बहुत पसंद है। खिड़की के पास बैठकर वे बाहर के हरे-भरे खेत और छोटे-छोटे स्टेशन देखते रहते हैं। रास्ते में चाय वाला गरम चाय बेचता हुआ आता है, और विनोद जी एक कुल्हड़ चाय ज़रूर लेते हैं। यात्रा के दौरान वे सहयात्रियों से बातचीत करना भी पसंद करते हैं।',
+        questions: [
+          {
+            q: 'विनोद जी खिड़की से क्या देखते हैं?',
+            options: ['पहाड़', 'हरे-भरे खेत', 'समुद्र', 'रेगिस्तान'],
+            answer: 1
+          },
+          {
+            q: 'रास्ते में कौन चाय बेचता हुआ आता है?',
+            options: ['फेरीवाला', 'चाय वाला', 'कुली', 'टिकट चेकर'],
+            answer: 1
+          },
+          {
+            q: 'विनोद जी यात्रा में और क्या करना पसंद करते हैं?',
+            options: ['सोना', 'सहयात्रियों से बातचीत', 'पढ़ना', 'गाना सुनना'],
+            answer: 1
+          }
+        ]
+      },
+      {
+        title: 'गाँव का मेला (Village Fair)',
+        active: true,
+        text: 'हर साल सर्दियों में गाँव में एक बड़ा मेला लगता है। वहाँ झूले, खिलौनों की दुकानें और मीठे पकवानों के ठेले होते हैं। सुनील जी अपने नाती-पोतों के साथ मेला घूमने जाते हैं और उन्हें गुब्बारे व खिलौने दिलाते हैं। शाम को ढोल की आवाज़ पर सब मिलकर नाचते हैं।',
+        questions: [
+          {
+            q: 'गाँव में मेला किस मौसम में लगता है?',
+            options: ['गर्मी', 'सर्दी', 'बरसात', 'बसंत'],
+            answer: 1
+          },
+          {
+            q: 'सुनील जी मेले में बच्चों को क्या दिलाते हैं?',
+            options: ['किताबें', 'गुब्बारे व खिलौने', 'कपड़े', 'जूते'],
+            answer: 1
+          },
+          {
+            q: 'शाम को किसकी आवाज़ पर सब नाचते हैं?',
+            options: ['बांसुरी', 'ढोल', 'सितार', 'तबला'],
+            answer: 1
+          }
+        ]
+      },
+      {
+        title: 'सिलाई मशीन (Sewing Machine)',
+        active: true,
+        text: 'माँ के पास एक पुरानी सिलाई मशीन है, जो उन्हें अपनी माँ से विरासत में मिली थी। वे हर रविवार बैठकर बच्चों के कपड़े सिलती हैं और कभी-कभी पड़ोसियों के लिए भी सिलाई कर देती हैं। मशीन की हल्की-हल्की आवाज़ सुनकर घर में एक अलग ही सुकून महसूस होता है।',
+        questions: [
+          {
+            q: 'माँ को सिलाई मशीन किससे मिली थी?',
+            options: ['अपनी माँ से', 'पति से', 'बहन से', 'दुकान से'],
+            answer: 0
+          },
+          {
+            q: 'माँ किस दिन बैठकर कपड़े सिलती हैं?',
+            options: ['शनिवार', 'रविवार', 'सोमवार', 'शुक्रवार'],
+            answer: 1
+          },
+          {
+            q: 'मशीन की आवाज़ सुनकर घर में क्या महसूस होता है?',
+            options: ['शोर', 'सुकून', 'डर', 'उदासी'],
+            answer: 1
+          }
+        ]
+      },
+      {
+        title: 'चिड़ियों का घोंसला (Bird’s Nest)',
+        active: true,
+        text: 'आँगन के नीम के पेड़ पर हर साल चिड़िया अपना घोंसला बनाती है। कमला जी रोज़ सुबह उसके लिए थोड़े चावल के दाने और पानी रख देती हैं। जब छोटे-छोटे बच्चे अंडों से निकलते हैं, तो उनकी चहचहाहट से पूरा आँगन गूँज उठता है। कमला जी को यह नज़ारा देखना बहुत भाता है।',
+        questions: [
+          {
+            q: 'चिड़िया घोंसला किस पेड़ पर बनाती है?',
+            options: ['आम का पेड़', 'नीम का पेड़', 'पीपल का पेड़', 'बरगद का पेड़'],
+            answer: 1
+          },
+          {
+            q: 'कमला जी रोज़ सुबह चिड़िया के लिए क्या रखती हैं?',
+            options: ['रोटी के टुकड़े', 'चावल के दाने और पानी', 'फल', 'दूध'],
+            answer: 1
+          },
+          {
+            q: 'छोटे बच्चों की चहचहाहट से क्या होता है?',
+            options: ['आँगन शांत हो जाता है', 'पूरा आँगन गूँज उठता है', 'चिड़िया उड़ जाती है', 'कुछ नहीं होता'],
+            answer: 1
+          }
+        ]
       }
     ];
+    let HINDI_STORIES = DEFAULT_HINDI_STORIES;
 
     let hindiState = {
       initialized: false,
@@ -1517,10 +1840,10 @@
 
     function getNextUnreadHindiIndex() {
       const doneList = appData.rotation.hindiCompletedStories || [];
-      const currentIdx = (appData.rotation.hindiStoryIndex || 0) % HINDI_STORIES.length;
-      if (!doneList.includes(currentIdx)) return currentIdx;
+      const currentIdx = resolveActiveIndex(HINDI_STORIES, (appData.rotation.hindiStoryIndex || 0) % HINDI_STORIES.length);
+      if (isContentActive(HINDI_STORIES[currentIdx]) && !doneList.includes(currentIdx)) return currentIdx;
       for (let i = 0; i < HINDI_STORIES.length; i++) {
-        if (!doneList.includes(i)) return i;
+        if (isContentActive(HINDI_STORIES[i]) && !doneList.includes(i)) return i;
       }
       return currentIdx;
     }
@@ -1624,8 +1947,8 @@
         if (!appData.rotation.hindiCompletedStories.includes(hindiState.storyIndex)) {
           appData.rotation.hindiCompletedStories.push(hindiState.storyIndex);
         }
-        // Advance stored pointer to the next unread story
-        appData.rotation.hindiStoryIndex = (hindiState.storyIndex + 1) % HINDI_STORIES.length;
+        // Advance stored pointer to the next active story
+        appData.rotation.hindiStoryIndex = getNextActiveIndex(HINDI_STORIES, hindiState.storyIndex);
         saveData();
         recordExerciseCompletion('hindi');
 
@@ -1653,14 +1976,18 @@
       const maxPerStory = MAX_PER_ROUND.hindi;
 
       container.innerHTML = HINDI_STORIES.map((story, idx) => {
+        if (!isContentActive(story)) return '';
         const isDone = doneList.includes(idx);
         const isCurrent = idx === hindiState.storyIndex;
         const score = appData.hindiStoryScores[idx] || 0;
         return `
-          <div class="p-3 rounded-xl border-2 text-sm ${isCurrent ? 'bg-sageLight border-sage' : 'bg-cream border-softBorder'}">
-            <div class="font-semibold text-navy">${idx + 1}. ${story.title}</div>
+          <button onclick="loadHindiStory(${idx})" class="p-3 rounded-xl border-2 text-sm text-left transition-colors ${isCurrent ? 'bg-sageLight border-sage' : 'bg-cream border-softBorder hover:border-sage'}">
+            <div class="font-semibold text-navy flex items-center justify-between gap-2">
+              <span>${idx + 1}. ${story.title}</span>
+              ${isDone ? '<span class="text-sage">✓</span>' : ''}
+            </div>
             <div class="text-navy/70 mt-1">${isDone ? `${score} / ${maxPerStory} अंक` : 'अभी तक पूरा नहीं हुआ'}</div>
-          </div>
+          </button>
         `;
       }).join('');
     }
@@ -1670,7 +1997,7 @@
     }
 
     function nextHindiStory() {
-      loadHindiStory((hindiState.storyIndex + 1) % HINDI_STORIES.length);
+      loadHindiStory(getNextActiveIndex(HINDI_STORIES, hindiState.storyIndex));
     }
 
     // ---------------------------------------------------------
@@ -1686,7 +2013,7 @@
 
     const EXERCISE_LABELS = [
       { key: 'memory', icon: '🃏', label: 'Memory Match' },
-      { key: 'shopping', icon: '🧺', label: 'Shopping List Recall' },
+      { key: 'shopping', icon: '📛', label: 'Names Recall' },
       { key: 'numbers', icon: '🔢', label: 'Number Sequence Focus' },
       { key: 'words', icon: '🔤', label: 'Word Association' },
       { key: 'hindi', icon: '📖', label: 'हिंदी पठन (Hindi Reading)' },
@@ -1715,7 +2042,7 @@
       const sbEl = document.getElementById('prog-scoreboard');
       const sbItems = [
         { icon: '🃏', name: 'Memory Match', total: appData.scoresByExercise.memory || 0, best: appData.bestMemoryScore ? `${appData.bestMemoryScore} pts` : (appData.bestMemoryMovesEasy ? `${appData.bestMemoryMovesEasy} moves` : '—') },
-        { icon: '🧺', name: 'Shopping List', total: appData.scoresByExercise.shopping || 0, best: appData.bestShoppingScore ? `${appData.bestShoppingScore} pts` : '—' },
+        { icon: '📛', name: 'Names', total: appData.scoresByExercise.shopping || 0, best: appData.bestShoppingScore ? `${appData.bestShoppingScore} pts` : '—' },
         { icon: '🔢', name: 'Number Sequence', total: appData.scoresByExercise.numbers || 0, best: `${appData.bestNumberSpan} digits` },
         { icon: '🔤', name: 'Word Association', total: appData.scoresByExercise.words || 0, best: appData.bestWordScore ? `${appData.bestWordScore} pts` : '—' },
         { icon: '📖', name: 'हिंदी पठन (Hindi)', total: appData.scoresByExercise.hindi || 0, best: appData.bestHindiScore ? `${appData.bestHindiScore} pts` : '—' },
