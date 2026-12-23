@@ -40,6 +40,9 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
+  <!-- ================= LEVEL-UP CELEBRATION TOAST ================= -->
+  <div id="level-toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-[70] bg-navy text-white px-6 py-3 rounded-2xl shadow-lg font-bold text-center max-w-[90vw]"></div>
+
   <!-- ================= LOGIN GATE (Email Entry) ================= -->
   <div id="login-gate" class="fixed inset-0 z-50 bg-cream flex items-center justify-center p-4">
     <div class="warm-card rounded-3xl p-8 max-w-md w-full text-center space-y-5">
@@ -98,6 +101,9 @@
           <!-- Accessible Font Size Controls -->
           <div class="flex items-center gap-1.5 bg-creamDark p-1.5 rounded-2xl border border-softBorder" role="group" aria-label="Text size adjustment">
             <span class="text-xs font-semibold text-navy/70 px-2 hidden sm:inline">Text Size:</span>
+            <button id="font-btn-small" onclick="setFontSize('small')" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all" aria-label="Small text size">
+              A-
+            </button>
             <button id="font-btn-normal" onclick="setFontSize('normal')" class="px-3 py-1.5 rounded-xl text-sm font-semibold transition-all" aria-label="Normal text size">
               A
             </button>
@@ -110,42 +116,60 @@
           </div>
         </div>
       </div>
-
-      <!-- Bottom row: Simple Easy Top Navigation -->
-      <nav class="flex flex-wrap items-center gap-2 mt-3 pb-1" aria-label="Main navigation">
-        <button onclick="navigateTo('home')" data-nav="home" class="nav-btn shrink-0 px-4 py-2 rounded-xl font-semibold text-sm sm:text-base transition-all border-2">
-          🏠 Home
-        </button>
-        <button onclick="navigateTo('memory')" data-nav="memory" class="nav-btn shrink-0 px-4 py-2 rounded-xl font-semibold text-sm sm:text-base transition-all border-2">
-          🃏 Memory Match
-        </button>
-        <button onclick="navigateTo('shopping')" data-nav="shopping" class="nav-btn shrink-0 px-4 py-2 rounded-xl font-semibold text-sm sm:text-base transition-all border-2">
-          📛 Names
-        </button>
-        <button onclick="navigateTo('numbers')" data-nav="numbers" class="nav-btn shrink-0 px-4 py-2 rounded-xl font-semibold text-sm sm:text-base transition-all border-2">
-          🔢 Numbers
-        </button>
-        <button onclick="navigateTo('words')" data-nav="words" class="nav-btn shrink-0 px-4 py-2 rounded-xl font-semibold text-sm sm:text-base transition-all border-2">
-          🔤 Words
-        </button>
-        <button onclick="navigateTo('hindi')" data-nav="hindi" class="nav-btn shrink-0 px-4 py-2 rounded-xl font-semibold text-sm sm:text-base transition-all border-2 font-hindi">
-          📖 हिंदी पठन
-        </button>
-        <button onclick="navigateTo('patterns')" data-nav="patterns" class="nav-btn shrink-0 px-4 py-2 rounded-xl font-semibold text-sm sm:text-base transition-all border-2">
-          🔷 Patterns
-        </button>
-        <button onclick="navigateTo('progress')" data-nav="progress" class="nav-btn shrink-0 px-4 py-2 rounded-xl font-semibold text-sm sm:text-base transition-all border-2">
-          📊 Progress & Habits
-        </button>
-        <button onclick="navigateTo('admin')" data-nav="admin" id="nav-admin-btn" class="hidden nav-btn shrink-0 px-4 py-2 rounded-xl font-semibold text-sm sm:text-base transition-all border-2">
-          🛡️ Admin
-        </button>
-      </nav>
     </div>
   </header>
 
-  <!-- ================= MAIN CONTENT ================= -->
-  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+  <!-- ================= CONTENT ROW: LEFT SIDE NAVIGATION + MAIN CONTENT ================= -->
+  <div class="flex-1 w-full max-w-6xl mx-auto flex flex-row">
+
+    <!-- ================= LEFT SIDE NAVIGATION ================= -->
+    <nav id="side-nav" class="shrink-0 w-20 sm:w-28 border-r-2 border-softBorder bg-white/95 backdrop-blur" aria-label="Main navigation">
+      <div class="flex flex-col gap-1.5 p-2">
+        <button onclick="navigateTo('home')" data-nav="home" class="nav-btn flex flex-col items-center gap-1 w-full px-2 py-2.5 rounded-xl font-semibold text-xs sm:text-sm text-center transition-all border-2">
+          <span class="text-xl sm:text-2xl">🏠</span>
+          <span>Home</span>
+        </button>
+        <button onclick="navigateTo('memory')" data-nav="memory" class="nav-btn flex flex-col items-center gap-1 w-full px-2 py-2.5 rounded-xl font-semibold text-xs sm:text-sm text-center transition-all border-2">
+          <span class="text-xl sm:text-2xl">🃏</span>
+          <span>Memory</span>
+        </button>
+        <button onclick="navigateTo('shopping')" data-nav="shopping" class="nav-btn flex flex-col items-center gap-1 w-full px-2 py-2.5 rounded-xl font-semibold text-xs sm:text-sm text-center transition-all border-2">
+          <span class="text-xl sm:text-2xl">📛</span>
+          <span>Names</span>
+        </button>
+        <button onclick="navigateTo('numbers')" data-nav="numbers" class="nav-btn flex flex-col items-center gap-1 w-full px-2 py-2.5 rounded-xl font-semibold text-xs sm:text-sm text-center transition-all border-2">
+          <span class="text-xl sm:text-2xl">🔢</span>
+          <span>Numbers</span>
+        </button>
+        <button onclick="navigateTo('words')" data-nav="words" class="nav-btn flex flex-col items-center gap-1 w-full px-2 py-2.5 rounded-xl font-semibold text-xs sm:text-sm text-center transition-all border-2">
+          <span class="text-xl sm:text-2xl">🔤</span>
+          <span>Words</span>
+        </button>
+        <button onclick="navigateTo('hindi')" data-nav="hindi" class="nav-btn flex flex-col items-center gap-1 w-full px-2 py-2.5 rounded-xl font-semibold text-xs sm:text-sm text-center transition-all border-2 font-hindi">
+          <span class="text-xl sm:text-2xl">📖</span>
+          <span>हिंदी</span>
+        </button>
+        <button onclick="navigateTo('patterns')" data-nav="patterns" class="nav-btn flex flex-col items-center gap-1 w-full px-2 py-2.5 rounded-xl font-semibold text-xs sm:text-sm text-center transition-all border-2">
+          <span class="text-xl sm:text-2xl">🔷</span>
+          <span>Patterns</span>
+        </button>
+        <button onclick="navigateTo('sudoku')" data-nav="sudoku" class="nav-btn flex flex-col items-center gap-1 w-full px-2 py-2.5 rounded-xl font-semibold text-xs sm:text-sm text-center transition-all border-2">
+          <span class="text-xl sm:text-2xl">🔢</span>
+          <span>Sudoku</span>
+        </button>
+        <button onclick="navigateTo('progress')" data-nav="progress" class="nav-btn flex flex-col items-center gap-1 w-full px-2 py-2.5 rounded-xl font-semibold text-xs sm:text-sm text-center transition-all border-2">
+          <span class="text-xl sm:text-2xl">📊</span>
+          <span>Progress</span>
+        </button>
+        <button onclick="navigateTo('admin')" data-nav="admin" id="nav-admin-btn" class="hidden nav-btn flex flex-col items-center gap-1 w-full px-2 py-2.5 rounded-xl font-semibold text-xs sm:text-sm text-center transition-all border-2">
+          <span class="text-xl sm:text-2xl">🛡️</span>
+          <span>Admin</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- ================= MAIN CONTENT ================= -->
+    <main class="flex-1 min-w-0 px-4 sm:px-6 py-6 sm:py-8">
 
     <!-- ======== VIEW 1: DASHBOARD / HOME ======== -->
     <section id="view-home" class="fade-in space-y-8">
@@ -164,7 +188,8 @@
 
           <!-- Daily Streak, Total Score & Today's Progress Summary -->
           <div class="grid grid-cols-3 gap-2.5 sm:gap-3 shrink-0">
-            <div class="bg-amberLight border-2 border-amberWarm/30 rounded-2xl p-3 sm:p-4 text-center min-w-[95px] sm:min-w-[115px]">
+            <div class="relative bg-amberLight border-2 border-amberWarm/30 rounded-2xl p-3 sm:p-4 text-center min-w-[95px] sm:min-w-[115px]">
+              <span id="home-top-scorer-badge" class="hidden absolute -top-2.5 -right-2.5 text-xl sm:text-2xl" title="Top Scorer!">🏆</span>
               <div class="text-2xl sm:text-3xl font-bold text-amberWarm" id="home-total-score">0</div>
               <div class="text-xs sm:text-sm font-semibold text-navy/80 mt-1">Points ⭐</div>
             </div>
@@ -173,7 +198,7 @@
               <div class="text-xs sm:text-sm font-semibold text-navy/80 mt-1">Streak 🔥</div>
             </div>
             <div class="bg-sageLight border-2 border-sage/30 rounded-2xl p-3 sm:p-4 text-center min-w-[95px] sm:min-w-[115px]">
-              <div class="text-2xl sm:text-3xl font-bold text-sage" id="home-today-count">0/6</div>
+              <div class="text-2xl sm:text-3xl font-bold text-sage" id="home-today-count">0/7</div>
               <div class="text-xs sm:text-sm font-semibold text-navy/80 mt-1">Today ✨</div>
             </div>
           </div>
@@ -200,6 +225,15 @@
               <p class="text-navy/80 text-base leading-relaxed">
                 Flip gentle picture cards to find matching pairs of everyday icons like teacups, flowers, and birds.
               </p>
+              <div class="mt-3">
+                <div class="flex items-center justify-between text-xs font-semibold text-navy/60 mb-1">
+                  <span>Progress</span>
+                  <span id="home-progress-memory-text">0%</span>
+                </div>
+                <div class="w-full h-1.5 bg-creamDark rounded-full overflow-hidden">
+                  <div id="home-progress-memory-bar" class="h-full bg-sage rounded-full" style="width: 0%"></div>
+                </div>
+              </div>
             </div>
             <div class="mt-5 pt-4 border-t border-softBorder flex items-center justify-between text-sage font-bold">
               <span>Start Exercise</span>
@@ -222,6 +256,15 @@
               <p class="text-navy/80 text-base leading-relaxed">
                 Practice everyday memory by reading a short list of names, then picking the ones you saw.
               </p>
+              <div class="mt-3">
+                <div class="flex items-center justify-between text-xs font-semibold text-navy/60 mb-1">
+                  <span>Progress</span>
+                  <span id="home-progress-shopping-text">0%</span>
+                </div>
+                <div class="w-full h-1.5 bg-creamDark rounded-full overflow-hidden">
+                  <div id="home-progress-shopping-bar" class="h-full bg-amberWarm rounded-full" style="width: 0%"></div>
+                </div>
+              </div>
             </div>
             <div class="mt-5 pt-4 border-t border-softBorder flex items-center justify-between text-amberWarm font-bold">
               <span>Start Exercise</span>
@@ -244,6 +287,15 @@
               <p class="text-navy/80 text-base leading-relaxed">
                 Watch a calm sequence of numbers one by one, then tap them back in order on the large keypad.
               </p>
+              <div class="mt-3">
+                <div class="flex items-center justify-between text-xs font-semibold text-navy/60 mb-1">
+                  <span>Progress</span>
+                  <span id="home-progress-numbers-text">0%</span>
+                </div>
+                <div class="w-full h-1.5 bg-creamDark rounded-full overflow-hidden">
+                  <div id="home-progress-numbers-bar" class="h-full bg-tealDeep rounded-full" style="width: 0%"></div>
+                </div>
+              </div>
             </div>
             <div class="mt-5 pt-4 border-t border-softBorder flex items-center justify-between text-tealDeep font-bold">
               <span>Start Exercise</span>
@@ -266,6 +318,15 @@
               <p class="text-navy/80 text-base leading-relaxed">
                 Unscramble familiar everyday words with friendly hints whenever you want a little nudge.
               </p>
+              <div class="mt-3">
+                <div class="flex items-center justify-between text-xs font-semibold text-navy/60 mb-1">
+                  <span>Progress</span>
+                  <span id="home-progress-words-text">0%</span>
+                </div>
+                <div class="w-full h-1.5 bg-creamDark rounded-full overflow-hidden">
+                  <div id="home-progress-words-bar" class="h-full bg-sage rounded-full" style="width: 0%"></div>
+                </div>
+              </div>
             </div>
             <div class="mt-5 pt-4 border-t border-softBorder flex items-center justify-between text-sage font-bold">
               <span>Start Exercise</span>
@@ -274,7 +335,7 @@
           </button>
 
           <!-- Card 5: Hindi Comprehension -->
-          <button onclick="navigateTo('hindi')" class="warm-card warm-card-interactive rounded-3xl p-6 text-left flex flex-col justify-between h-full md:col-span-2 bg-gradient-to-r from-white to-amberLight/40">
+          <button onclick="navigateTo('hindi')" class="warm-card warm-card-interactive rounded-3xl p-6 text-left flex flex-col justify-between h-full bg-gradient-to-r from-white to-amberLight/40">
             <div>
               <div class="flex items-start justify-between gap-3 mb-4">
                 <div class="w-14 h-14 rounded-2xl bg-amberLight border border-amberWarm/25 flex items-center justify-center text-3xl">
@@ -288,6 +349,15 @@
               <p class="text-navy/80 text-base leading-relaxed font-hindi">
                 छोटे, सरल और रोचक हिंदी अनुच्छेद पढ़ें और उन पर आधारित आसान प्रश्नों के उत्तर दें। (Read warm everyday Hindi stories and answer simple comprehension questions.)
               </p>
+              <div class="mt-3">
+                <div class="flex items-center justify-between text-xs font-semibold text-navy/60 mb-1">
+                  <span>Progress</span>
+                  <span id="home-progress-hindi-text">0%</span>
+                </div>
+                <div class="w-full h-1.5 bg-creamDark rounded-full overflow-hidden">
+                  <div id="home-progress-hindi-bar" class="h-full bg-amberWarm rounded-full" style="width: 0%"></div>
+                </div>
+              </div>
             </div>
             <div class="mt-5 pt-4 border-t border-softBorder flex items-center justify-between text-amberWarm font-bold">
               <span>Start Reading • पढ़ना शुरू करें</span>
@@ -296,7 +366,7 @@
           </button>
 
           <!-- Card 6: Pattern & Shape Repeat -->
-          <button onclick="navigateTo('patterns')" class="warm-card warm-card-interactive rounded-3xl p-6 text-left flex flex-col justify-between h-full md:col-span-2">
+          <button onclick="navigateTo('patterns')" class="warm-card warm-card-interactive rounded-3xl p-6 text-left flex flex-col justify-between h-full">
             <div>
               <div class="flex items-start justify-between gap-3 mb-4">
                 <div class="w-14 h-14 rounded-2xl bg-sageLight border border-sage/20 flex items-center justify-center text-3xl">
@@ -310,8 +380,48 @@
               <p class="text-navy/80 text-base leading-relaxed">
                 Watch a calm sequence of shapes appear one by one, then tap them back in the same order.
               </p>
+              <div class="mt-3">
+                <div class="flex items-center justify-between text-xs font-semibold text-navy/60 mb-1">
+                  <span>Progress</span>
+                  <span id="home-progress-patterns-text">0%</span>
+                </div>
+                <div class="w-full h-1.5 bg-creamDark rounded-full overflow-hidden">
+                  <div id="home-progress-patterns-bar" class="h-full bg-sage rounded-full" style="width: 0%"></div>
+                </div>
+              </div>
             </div>
             <div class="mt-5 pt-4 border-t border-softBorder flex items-center justify-between text-sage font-bold">
+              <span>Start Exercise</span>
+              <span class="text-xl">→</span>
+            </div>
+          </button>
+
+          <!-- Card 7: Sudoku -->
+          <button onclick="navigateTo('sudoku')" class="warm-card warm-card-interactive rounded-3xl p-6 text-left flex flex-col justify-between h-full">
+            <div>
+              <div class="flex items-start justify-between gap-3 mb-4">
+                <div class="w-14 h-14 rounded-2xl bg-creamDark border border-navy/15 flex items-center justify-center text-3xl">
+                  🔢
+                </div>
+                <span id="badge-home-sudoku" class="hidden px-3 py-1 rounded-full text-xs font-bold bg-sage text-white">
+                  ✓ Done Today
+                </span>
+              </div>
+              <h4 class="font-serif text-2xl font-bold text-navy mb-2">Sudoku</h4>
+              <p class="text-navy/80 text-base leading-relaxed">
+                Fill in the missing numbers so each row (and box, once unlocked) has every number once.
+              </p>
+              <div class="mt-3">
+                <div class="flex items-center justify-between text-xs font-semibold text-navy/60 mb-1">
+                  <span>Progress</span>
+                  <span id="home-progress-sudoku-text">0%</span>
+                </div>
+                <div class="w-full h-1.5 bg-creamDark rounded-full overflow-hidden">
+                  <div id="home-progress-sudoku-bar" class="h-full bg-tealDeep rounded-full" style="width: 0%"></div>
+                </div>
+              </div>
+            </div>
+            <div class="mt-5 pt-4 border-t border-softBorder flex items-center justify-between text-tealDeep font-bold">
               <span>Start Exercise</span>
               <span class="text-xl">→</span>
             </div>
@@ -322,254 +432,240 @@
     </section>
 
     <!-- ======== VIEW 2: EXERCISE 1 — MEMORY MATCH ======== -->
-    <section id="view-memory" class="hidden fade-in space-y-6">
-      <div class="warm-card rounded-3xl p-6 sm:p-8 space-y-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <section id="view-memory" class="hidden fade-in space-y-3">
+      <div class="warm-card rounded-3xl p-3 sm:p-5 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 class="font-serif text-3xl font-bold text-navy">Memory Match</h2>
-            <p class="text-navy/80 mt-1">Tap any two cards to flip them and find matching pairs.</p>
-            <span id="mem-theme-badge" class="inline-block mt-2 px-3 py-1 rounded-xl bg-sageLight border border-sage/30 text-sage font-semibold text-xs sm:text-sm">
+            <h2 class="font-serif text-xl sm:text-2xl font-bold text-navy">Memory Match</h2>
+            <span id="mem-theme-badge" class="inline-block mt-1 px-2.5 py-1 rounded-lg bg-sageLight border border-sage/30 text-sage font-semibold text-xs">
               Theme 1 of 4: Home & Tea
             </span>
           </div>
           <!-- Difficulty Toggle -->
-          <div class="flex items-center gap-2 bg-creamDark p-1.5 rounded-2xl border border-softBorder self-start">
-            <button id="mem-btn-easy" onclick="initMemoryGame('easy')" class="px-4 py-2 rounded-xl font-semibold text-sm transition-all">
+          <div class="flex items-center gap-2 bg-creamDark p-1 rounded-xl border border-softBorder self-start">
+            <button id="mem-btn-easy" onclick="initMemoryGame('easy')" class="px-3 py-1.5 rounded-lg font-semibold text-xs transition-all">
               Easy (4×3)
             </button>
-            <button id="mem-btn-medium" onclick="initMemoryGame('medium')" class="px-4 py-2 rounded-xl font-semibold text-sm transition-all">
+            <button id="mem-btn-medium" onclick="initMemoryGame('medium')" class="px-3 py-1.5 rounded-lg font-semibold text-xs transition-all">
               Medium (4×4)
             </button>
           </div>
         </div>
 
-        <!-- Gentle Stats Bar -->
-        <div class="flex flex-wrap items-center justify-between gap-4 bg-cream rounded-2xl p-4 border border-softBorder">
-          <div class="flex items-center gap-6">
-            <div>
-              <span class="text-xs font-semibold uppercase text-navy/60 block">Pairs Found</span>
-              <span class="text-2xl font-bold text-sage" id="mem-pairs">0 / 6</span>
-            </div>
-            <div>
-              <span class="text-xs font-semibold uppercase text-navy/60 block">Moves</span>
-              <span class="text-2xl font-bold text-navy" id="mem-moves">0</span>
-            </div>
+        <!-- Per-Theme Score Overview -->
+        <div class="bg-white rounded-xl p-2 border-2 border-softBorder">
+          <h4 class="text-sm font-bold text-navy">Your Score on Each Theme <span class="font-normal text-navy/60">(tap to play)</span></h4>
+          <div id="memory-theme-scores" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 mt-1.5">
+            <!-- Populated by JS -->
           </div>
-          <button onclick="initMemoryGame(memoryState.difficulty)" class="px-5 py-2.5 rounded-xl bg-white border-2 border-softBorder font-semibold text-navy hover:border-sage hover:text-sage transition-colors">
+        </div>
+
+        <!-- Gentle Stats Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-cream rounded-xl p-2 border border-softBorder text-sm">
+          <div class="flex items-center gap-4">
+            <span class="font-semibold text-navy">Pairs: <span class="text-sage" id="mem-pairs">0 / 6</span></span>
+            <span class="font-semibold text-navy">Moves: <span id="mem-moves">0</span></span>
+          </div>
+          <button onclick="initMemoryGame(memoryState.difficulty)" class="px-3 py-1.5 rounded-lg bg-white border-2 border-softBorder font-semibold text-navy text-sm hover:border-sage hover:text-sage transition-colors">
             ↻ Restart
           </button>
         </div>
 
         <!-- Card Grid -->
-        <div id="mem-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-3 sm:gap-4 max-w-2xl mx-auto">
+        <div id="mem-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-2 sm:gap-3 max-w-md mx-auto">
           <!-- Cards injected by JS -->
         </div>
 
         <!-- Friendly Completion Banner -->
-        <div id="mem-feedback" class="hidden rounded-2xl p-6 bg-sageLight border-2 border-sage/40 text-center space-y-3">
-          <p class="font-serif text-2xl font-bold text-navy">Wonderful job! 🎉</p>
-          <p class="text-navy/85" id="mem-feedback-text"></p>
-          <button onclick="initMemoryGame(memoryState.difficulty)" class="px-6 py-3 rounded-xl bg-sage text-white font-semibold hover:opacity-95 transition">
+        <div id="mem-feedback" class="hidden rounded-xl p-3 bg-sageLight border-2 border-sage/40 text-center space-y-1.5">
+          <p class="font-serif text-lg font-bold text-navy">Wonderful job! 🎉</p>
+          <p class="text-navy/85 text-sm" id="mem-feedback-text"></p>
+          <button onclick="initMemoryGame(memoryState.difficulty)" class="px-4 py-2 rounded-lg bg-sage text-white font-semibold text-sm hover:opacity-95 transition">
             Play Again
           </button>
-        </div>
-
-        <!-- Per-Theme Score Overview -->
-        <div class="bg-white rounded-2xl p-5 border-2 border-softBorder">
-          <h4 class="text-lg font-bold text-navy mb-1">Your Score on Each Theme</h4>
-          <p class="text-navy/60 text-sm mb-3">Tap a theme to play it.</p>
-          <div id="memory-theme-scores" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-            <!-- Populated by JS -->
-          </div>
         </div>
       </div>
     </section>
 
     <!-- ======== VIEW 3: EXERCISE 2 — SHOPPING LIST RECALL ======== -->
-    <section id="view-shopping" class="hidden fade-in space-y-6">
-      <div class="warm-card rounded-3xl p-6 sm:p-8 space-y-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <section id="view-shopping" class="hidden fade-in space-y-3">
+      <div class="warm-card rounded-3xl p-3 sm:p-5 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 class="font-serif text-3xl font-bold text-navy">Names Recall</h2>
-            <p class="text-navy/80 mt-1">Study the names below, then pick the ones you saw.</p>
-            <span id="shop-set-badge" class="inline-block mt-2 px-3 py-1 rounded-xl bg-amberLight border border-amberWarm/30 text-amberWarm font-semibold text-xs sm:text-sm">
+            <h2 class="font-serif text-xl sm:text-2xl font-bold text-navy">Names Recall</h2>
+            <span id="shop-set-badge" class="inline-block mt-1 px-2.5 py-1 rounded-lg bg-amberLight border border-amberWarm/30 text-amberWarm font-semibold text-xs">
               List 1 of 4: Fruits
             </span>
           </div>
-          <button onclick="startShoppingRound()" class="self-start px-5 py-2.5 rounded-xl bg-white border-2 border-softBorder font-semibold text-navy hover:border-amberWarm hover:text-amberWarm transition-colors">
+          <button onclick="startShoppingRound()" class="self-start px-3 py-1.5 rounded-lg bg-white border-2 border-softBorder font-semibold text-navy text-sm hover:border-amberWarm hover:text-amberWarm transition-colors">
             ↻ New List
           </button>
         </div>
 
+        <!-- Per-List Score Overview -->
+        <div class="bg-white rounded-xl p-2 border-2 border-softBorder">
+          <h4 class="text-sm font-bold text-navy">Your Score on Each List <span class="font-normal text-navy/60">(tap to play)</span></h4>
+          <div id="shopping-list-scores" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 mt-1.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
         <!-- Phase A: Study the List -->
-        <div id="shop-phase-study" class="space-y-6">
-          <div class="bg-amberLight border-2 border-amberWarm/30 rounded-2xl p-5 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="font-semibold text-navy">Reading window (take your time):</span>
+        <div id="shop-phase-study" class="space-y-2">
+          <div class="bg-amberLight border-2 border-amberWarm/30 rounded-xl p-2.5 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <span class="font-semibold text-navy">Reading window:</span>
               <span id="shop-timer-label" class="font-bold text-amberWarm">15s left</span>
             </div>
-            <div class="w-full h-3 bg-white rounded-full overflow-hidden border border-amberWarm/20">
+            <div class="w-full h-2 bg-white rounded-full overflow-hidden border border-amberWarm/20">
               <div id="shop-progress-bar" class="h-full bg-amberWarm transition-all duration-300" style="width: 100%"></div>
             </div>
-            <div class="flex flex-wrap items-center gap-3 pt-1">
-              <button onclick="pauseShoppingTimer()" id="shop-pause-btn" class="px-4 py-2 rounded-xl bg-white border-2 border-amberWarm/40 text-navy font-semibold text-sm hover:bg-cream transition">
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="pauseShoppingTimer()" id="shop-pause-btn" class="px-3 py-1.5 rounded-lg bg-white border-2 border-amberWarm/40 text-navy font-semibold text-xs hover:bg-cream transition">
                 ⏸ Need More Time
               </button>
-              <button onclick="goToShoppingRecall()" class="px-5 py-2 rounded-xl bg-sage text-white font-semibold text-sm hover:opacity-95 transition">
+              <button onclick="goToShoppingRecall()" class="px-3 py-1.5 rounded-lg bg-sage text-white font-semibold text-xs hover:opacity-95 transition">
                 I'm Ready →
               </button>
             </div>
           </div>
 
-          <div class="bg-cream rounded-3xl p-6 border-2 border-softBorder max-w-xl mx-auto">
-            <h3 class="font-serif text-xl font-bold text-navy text-center mb-4">Remember these items:</h3>
-            <ul id="shop-study-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="bg-cream rounded-xl p-2.5 border-2 border-softBorder max-w-xl mx-auto">
+            <h3 class="font-serif text-sm font-bold text-navy text-center mb-1.5">Remember these items:</h3>
+            <ul id="shop-study-list" class="grid grid-cols-2 gap-1.5 text-sm">
               <!-- Items injected by JS -->
             </ul>
           </div>
         </div>
 
         <!-- Phase B: Recall Grid -->
-        <div id="shop-phase-recall" class="hidden space-y-6">
-          <div class="bg-sageLight border-2 border-sage/30 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div id="shop-phase-recall" class="hidden space-y-2">
+          <div class="bg-sageLight border-2 border-sage/30 rounded-xl p-2 flex flex-wrap items-center justify-between gap-2 text-sm">
             <p class="font-semibold text-navy">
-              Tap the <span id="shop-target-count" class="text-sage font-bold">6</span> items that were on your list:
+              Tap the <span id="shop-target-count" class="text-sage font-bold">6</span> you saw:
             </p>
-            <span class="font-bold text-navy bg-white px-3 py-1 rounded-xl border border-softBorder">
-              Selected: <span id="shop-selected-count">0</span> / <span id="shop-selected-total">6</span>
+            <span class="font-bold text-navy bg-white px-2 py-0.5 rounded-lg border border-softBorder">
+              <span id="shop-selected-count">0</span> / <span id="shop-selected-total">6</span>
             </span>
           </div>
 
-          <div id="shop-recall-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4">
+          <div id="shop-recall-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-2">
             <!-- 12 choices injected by JS -->
           </div>
 
-          <div class="flex flex-wrap items-center justify-center gap-4 pt-2">
-            <button onclick="checkShoppingAnswers()" id="shop-check-btn" class="px-8 py-3.5 rounded-2xl bg-navy text-white font-bold text-lg hover:bg-tealDeep transition shadow-sm">
+          <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+            <button onclick="checkShoppingAnswers()" id="shop-check-btn" class="px-6 py-2 rounded-xl bg-navy text-white font-bold hover:bg-tealDeep transition shadow-sm">
               Check My List
             </button>
           </div>
         </div>
 
         <!-- Phase C: Result Feedback -->
-        <div id="shop-phase-result" class="hidden rounded-2xl p-6 bg-sageLight border-2 border-sage/40 text-center space-y-3">
-          <h3 id="shop-result-title" class="font-serif text-2xl sm:text-3xl font-bold text-navy"></h3>
-          <p id="shop-result-text" class="text-navy/85 text-base sm:text-lg"></p>
-          <div id="shop-result-missed" class="text-sm sm:text-base text-navy/80 pt-1"></div>
-          <div class="pt-3 flex flex-wrap items-center justify-center gap-3">
-            <button id="shop-retry-btn" onclick="retryShoppingRound()" class="hidden px-7 py-3 rounded-2xl bg-white border-2 border-sage text-sage font-semibold hover:bg-cream transition">
-              ↻ Try This List Again
+        <div id="shop-phase-result" class="hidden rounded-xl p-3 bg-sageLight border-2 border-sage/40 text-center space-y-1.5">
+          <h3 id="shop-result-title" class="font-serif text-lg font-bold text-navy"></h3>
+          <p id="shop-result-text" class="text-navy/85 text-sm"></p>
+          <div id="shop-result-missed" class="text-xs text-navy/80"></div>
+          <div class="pt-1 flex flex-wrap items-center justify-center gap-2">
+            <button id="shop-retry-btn" onclick="retryShoppingRound()" class="hidden px-4 py-1.5 rounded-lg bg-white border-2 border-sage text-sage font-semibold text-sm hover:bg-cream transition">
+              ↻ Try Again
             </button>
-            <button onclick="startShoppingRound()" class="px-7 py-3 rounded-2xl bg-sage text-white font-semibold hover:opacity-95 transition">
+            <button onclick="startShoppingRound()" class="px-4 py-1.5 rounded-lg bg-sage text-white font-semibold text-sm hover:opacity-95 transition">
               Try Another List
             </button>
-          </div>
-        </div>
-
-        <!-- Per-List Score Overview -->
-        <div class="bg-white rounded-2xl p-5 border-2 border-softBorder">
-          <h4 class="text-lg font-bold text-navy mb-1">Your Score on Each List</h4>
-          <p class="text-navy/60 text-sm mb-3">Tap a list to practice it.</p>
-          <div id="shopping-list-scores" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-            <!-- Populated by JS -->
           </div>
         </div>
       </div>
     </section>
 
     <!-- ======== VIEW 4: EXERCISE 3 — NUMBER SEQUENCE FOCUS ======== -->
-    <section id="view-numbers" class="hidden fade-in space-y-6">
-      <div class="warm-card rounded-3xl p-6 sm:p-8 space-y-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <section id="view-numbers" class="hidden fade-in space-y-3">
+      <div class="warm-card rounded-3xl p-3 sm:p-5 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 class="font-serif text-3xl font-bold text-navy">Number Sequence Focus</h2>
-            <p class="text-navy/80 mt-1">Watch the digits appear one by one, then enter them using the keypad.</p>
-            <span id="num-round-badge" class="inline-block mt-2 px-3 py-1 rounded-xl bg-creamDark border border-navy/15 text-tealDeep font-semibold text-xs sm:text-sm">
+            <h2 class="font-serif text-xl sm:text-2xl font-bold text-navy">Number Sequence Focus</h2>
+            <span id="num-round-badge" class="inline-block mt-1 px-2.5 py-1 rounded-lg bg-creamDark border border-navy/15 text-tealDeep font-semibold text-xs">
               Fresh Sequence • Round 1
+            </span>
+            <span id="num-level-badge" class="inline-block mt-1 ml-1 px-2.5 py-1 rounded-lg bg-amberLight border border-amberWarm/30 text-amberWarm font-semibold text-xs">
+              🔒 Level 2 Locked (0 / 3)
             </span>
           </div>
 
           <!-- Forward / Reverse Mode Toggle -->
-          <div class="flex items-center gap-2 bg-creamDark p-1.5 rounded-2xl border border-softBorder self-start">
-            <button id="num-mode-forward" onclick="setNumberMode('forward')" class="px-4 py-2 rounded-xl font-semibold text-sm transition-all">
+          <div class="flex items-center gap-2 bg-creamDark p-1 rounded-xl border border-softBorder self-start">
+            <button id="num-mode-forward" onclick="setNumberMode('forward')" class="px-3 py-1.5 rounded-lg font-semibold text-xs transition-all">
               Forward
             </button>
-            <button id="num-mode-reverse" onclick="setNumberMode('reverse')" class="px-4 py-2 rounded-xl font-semibold text-sm transition-all">
+            <button id="num-mode-reverse" onclick="setNumberMode('reverse')" class="px-3 py-1.5 rounded-lg font-semibold text-xs transition-all">
               Reverse
             </button>
           </div>
         </div>
 
         <!-- Level Info -->
-        <div class="flex flex-wrap items-center justify-between gap-4 bg-cream rounded-2xl p-4 border border-softBorder">
-          <div class="flex items-center gap-6">
-            <div>
-              <span class="text-xs font-semibold uppercase text-navy/60 block">Sequence Length</span>
-              <span class="text-2xl font-bold text-tealDeep" id="num-length-display">3 digits</span>
-            </div>
-            <div>
-              <span class="text-xs font-semibold uppercase text-navy/60 block">Best Length</span>
-              <span class="text-2xl font-bold text-amberWarm" id="num-best-display">3 digits</span>
-            </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-cream rounded-xl p-2 border border-softBorder text-sm">
+          <div class="flex items-center gap-4">
+            <span class="font-semibold text-navy">Length: <span class="text-tealDeep" id="num-length-display">3 digits</span></span>
+            <span class="font-semibold text-navy">Best: <span class="text-amberWarm" id="num-best-display">3 digits</span></span>
           </div>
-          <span id="num-mode-hint" class="text-sm font-semibold text-sage bg-sageLight px-3 py-1.5 rounded-xl">
+          <span id="num-mode-hint" class="text-xs font-semibold text-sage bg-sageLight px-2 py-1 rounded-lg">
             Enter in forward order
           </span>
         </div>
 
         <!-- Display Area -->
-        <div class="bg-white border-2 border-softBorder rounded-3xl p-6 sm:p-8 text-center min-h-[160px] flex flex-col items-center justify-center">
-          <p id="num-status" class="text-navy/70 font-medium mb-2">Press Start when you're ready</p>
-          <div id="num-big-display" class="font-serif text-6xl sm:text-7xl font-bold text-navy tracking-widest min-h-[80px] flex items-center justify-center">
+        <div class="bg-white border-2 border-softBorder rounded-2xl p-3 text-center min-h-[100px] flex flex-col items-center justify-center">
+          <p id="num-status" class="text-navy/70 text-sm font-medium mb-1">Press Start when you're ready</p>
+          <div id="num-big-display" class="font-serif text-4xl sm:text-5xl font-bold text-navy tracking-widest min-h-[56px] flex items-center justify-center">
             —
           </div>
         </div>
 
         <!-- Start / Next Button -->
         <div class="text-center" id="num-start-area">
-          <button onclick="startNumberRound()" class="px-8 py-4 rounded-2xl bg-sage text-white font-bold text-lg hover:opacity-95 transition shadow-sm">
+          <button onclick="startNumberRound()" class="px-6 py-2.5 rounded-xl bg-sage text-white font-bold hover:opacity-95 transition shadow-sm">
             ▶ Show Sequence
           </button>
         </div>
 
         <!-- Large Numeric Keypad (visible during input phase) -->
-        <div id="num-input-area" class="hidden max-w-sm mx-auto space-y-4">
-          <div class="bg-cream border-2 border-navy/20 rounded-2xl p-4 text-center">
-            <span class="text-xs font-semibold uppercase text-navy/60 block mb-1">Your Entry</span>
-            <div id="num-user-entry" class="font-serif text-3xl sm:text-4xl font-bold text-navy tracking-[0.25em] min-h-[44px]">
+        <div id="num-input-area" class="hidden max-w-xs mx-auto space-y-2">
+          <div class="bg-cream border-2 border-navy/20 rounded-xl p-2 text-center">
+            <span class="text-xs font-semibold uppercase text-navy/60 block">Your Entry</span>
+            <div id="num-user-entry" class="font-serif text-2xl font-bold text-navy tracking-[0.25em] min-h-[32px]">
               _
             </div>
           </div>
 
-          <div class="grid grid-cols-3 gap-3">
-            <button onclick="tapNumberKey('1')" class="py-4 rounded-2xl bg-white border-2 border-softBorder text-2xl font-bold text-navy hover:bg-cream active:scale-95 transition">1</button>
-            <button onclick="tapNumberKey('2')" class="py-4 rounded-2xl bg-white border-2 border-softBorder text-2xl font-bold text-navy hover:bg-cream active:scale-95 transition">2</button>
-            <button onclick="tapNumberKey('3')" class="py-4 rounded-2xl bg-white border-2 border-softBorder text-2xl font-bold text-navy hover:bg-cream active:scale-95 transition">3</button>
-            <button onclick="tapNumberKey('4')" class="py-4 rounded-2xl bg-white border-2 border-softBorder text-2xl font-bold text-navy hover:bg-cream active:scale-95 transition">4</button>
-            <button onclick="tapNumberKey('5')" class="py-4 rounded-2xl bg-white border-2 border-softBorder text-2xl font-bold text-navy hover:bg-cream active:scale-95 transition">5</button>
-            <button onclick="tapNumberKey('6')" class="py-4 rounded-2xl bg-white border-2 border-softBorder text-2xl font-bold text-navy hover:bg-cream active:scale-95 transition">6</button>
-            <button onclick="tapNumberKey('7')" class="py-4 rounded-2xl bg-white border-2 border-softBorder text-2xl font-bold text-navy hover:bg-cream active:scale-95 transition">7</button>
-            <button onclick="tapNumberKey('8')" class="py-4 rounded-2xl bg-white border-2 border-softBorder text-2xl font-bold text-navy hover:bg-cream active:scale-95 transition">8</button>
-            <button onclick="tapNumberKey('9')" class="py-4 rounded-2xl bg-white border-2 border-softBorder text-2xl font-bold text-navy hover:bg-cream active:scale-95 transition">9</button>
-            <button onclick="clearNumberEntry()" class="py-4 rounded-2xl bg-creamDark border-2 border-softBorder text-base font-bold text-navy hover:bg-amberLight transition">Clear</button>
-            <button onclick="tapNumberKey('0')" class="py-4 rounded-2xl bg-white border-2 border-softBorder text-2xl font-bold text-navy hover:bg-cream active:scale-95 transition">0</button>
-            <button onclick="backspaceNumberEntry()" class="py-4 rounded-2xl bg-creamDark border-2 border-softBorder text-xl font-bold text-navy hover:bg-amberLight transition" aria-label="Backspace">⌫</button>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button onclick="tapNumberKey('1')" class="py-2.5 rounded-xl bg-white border-2 border-softBorder text-lg font-bold text-navy hover:bg-cream active:scale-95 transition">1</button>
+            <button onclick="tapNumberKey('2')" class="py-2.5 rounded-xl bg-white border-2 border-softBorder text-lg font-bold text-navy hover:bg-cream active:scale-95 transition">2</button>
+            <button onclick="tapNumberKey('3')" class="py-2.5 rounded-xl bg-white border-2 border-softBorder text-lg font-bold text-navy hover:bg-cream active:scale-95 transition">3</button>
+            <button onclick="tapNumberKey('4')" class="py-2.5 rounded-xl bg-white border-2 border-softBorder text-lg font-bold text-navy hover:bg-cream active:scale-95 transition">4</button>
+            <button onclick="tapNumberKey('5')" class="py-2.5 rounded-xl bg-white border-2 border-softBorder text-lg font-bold text-navy hover:bg-cream active:scale-95 transition">5</button>
+            <button onclick="tapNumberKey('6')" class="py-2.5 rounded-xl bg-white border-2 border-softBorder text-lg font-bold text-navy hover:bg-cream active:scale-95 transition">6</button>
+            <button onclick="tapNumberKey('7')" class="py-2.5 rounded-xl bg-white border-2 border-softBorder text-lg font-bold text-navy hover:bg-cream active:scale-95 transition">7</button>
+            <button onclick="tapNumberKey('8')" class="py-2.5 rounded-xl bg-white border-2 border-softBorder text-lg font-bold text-navy hover:bg-cream active:scale-95 transition">8</button>
+            <button onclick="tapNumberKey('9')" class="py-2.5 rounded-xl bg-white border-2 border-softBorder text-lg font-bold text-navy hover:bg-cream active:scale-95 transition">9</button>
+            <button onclick="clearNumberEntry()" class="py-2.5 rounded-xl bg-creamDark border-2 border-softBorder text-xs font-bold text-navy hover:bg-amberLight transition">Clear</button>
+            <button onclick="tapNumberKey('0')" class="py-2.5 rounded-xl bg-white border-2 border-softBorder text-lg font-bold text-navy hover:bg-cream active:scale-95 transition">0</button>
+            <button onclick="backspaceNumberEntry()" class="py-2.5 rounded-xl bg-creamDark border-2 border-softBorder text-base font-bold text-navy hover:bg-amberLight transition" aria-label="Backspace">⌫</button>
           </div>
 
-          <button onclick="checkNumberSequence()" class="w-full py-4 rounded-2xl bg-navy text-white font-bold text-lg hover:bg-tealDeep transition">
+          <button onclick="checkNumberSequence()" class="w-full py-2.5 rounded-xl bg-navy text-white font-bold hover:bg-tealDeep transition">
             Check Answer
           </button>
         </div>
 
         <!-- Feedback Banner -->
-        <div id="num-feedback" class="hidden rounded-2xl p-5 text-center space-y-2 border-2">
-          <p id="num-feedback-title" class="font-serif text-2xl font-bold text-navy"></p>
-          <p id="num-feedback-text" class="text-navy/85 text-base"></p>
-          <div class="pt-2 flex flex-wrap items-center justify-center gap-3">
-            <button id="num-retry-btn" onclick="retryNumberRound()" class="hidden px-7 py-3 rounded-2xl bg-white border-2 border-sage text-sage font-semibold hover:bg-cream transition">
-              ↻ Try This Sequence Again
+        <div id="num-feedback" class="hidden rounded-xl p-3 text-center space-y-1.5 border-2">
+          <p id="num-feedback-title" class="font-serif text-lg font-bold text-navy"></p>
+          <p id="num-feedback-text" class="text-navy/85 text-sm"></p>
+          <div class="pt-1 flex flex-wrap items-center justify-center gap-2">
+            <button id="num-retry-btn" onclick="retryNumberRound()" class="hidden px-4 py-1.5 rounded-lg bg-white border-2 border-sage text-sage font-semibold text-sm hover:bg-cream transition">
+              ↻ Try Again
             </button>
-            <button onclick="startNumberRound()" class="px-7 py-3 rounded-2xl bg-sage text-white font-semibold hover:opacity-95 transition">
+            <button onclick="startNumberRound()" class="px-4 py-1.5 rounded-lg bg-sage text-white font-semibold text-sm hover:opacity-95 transition">
               Next Sequence →
             </button>
           </div>
@@ -578,39 +674,46 @@
     </section>
 
     <!-- ======== VIEW 5: EXERCISE 4 — WORD ASSOCIATION / UNSCRAMBLER ======== -->
-    <section id="view-words" class="hidden fade-in space-y-6">
-      <div class="warm-card rounded-3xl p-6 sm:p-8 space-y-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <section id="view-words" class="hidden fade-in space-y-3">
+      <div class="warm-card rounded-3xl p-3 sm:p-5 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 class="font-serif text-3xl font-bold text-navy">Word Association</h2>
-            <p class="text-navy/80 mt-1">Unscramble the everyday word. Use a hint anytime you like.</p>
-            <span id="word-set-badge" class="inline-block mt-2 px-3 py-1 rounded-xl bg-sageLight border border-sage/30 text-sage font-semibold text-xs sm:text-sm">
+            <h2 class="font-serif text-xl sm:text-2xl font-bold text-navy">Word Association</h2>
+            <span id="word-set-badge" class="inline-block mt-1 px-2.5 py-1 rounded-lg bg-sageLight border border-sage/30 text-sage font-semibold text-xs">
               Set 1 of 4 • Word 1 of 5
             </span>
           </div>
-          <div class="bg-cream px-4 py-2 rounded-2xl border border-softBorder font-semibold text-navy self-start">
-            Words Solved Today: <span id="word-solved-count" class="text-sage font-bold">0</span>
+          <div class="bg-cream px-3 py-1.5 rounded-xl border border-softBorder font-semibold text-navy text-sm self-start">
+            Solved Today: <span id="word-solved-count" class="text-sage font-bold">0</span>
+          </div>
+        </div>
+
+        <!-- Per-Set Score Overview -->
+        <div class="bg-white rounded-xl p-2 border-2 border-softBorder">
+          <h4 class="text-sm font-bold text-navy">Your Score on Each Set <span class="font-normal text-navy/60">(tap to play)</span></h4>
+          <div id="word-set-scores" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 mt-1.5">
+            <!-- Populated by JS -->
           </div>
         </div>
 
         <!-- Word Challenge Box -->
-        <div class="bg-cream rounded-3xl p-6 sm:p-8 border-2 border-softBorder text-center space-y-6">
+        <div class="bg-cream rounded-2xl p-3 border-2 border-softBorder text-center space-y-2.5">
           <!-- Scrambled Letter Tiles -->
           <div>
-            <p class="text-xs font-semibold uppercase tracking-wider text-navy/60 mb-3">Scrambled Letters</p>
-            <div id="word-tiles" class="flex flex-wrap justify-center gap-2 sm:gap-3">
+            <p class="text-xs font-semibold uppercase tracking-wider text-navy/60 mb-1.5">Scrambled Letters</p>
+            <div id="word-tiles" class="flex flex-wrap justify-center gap-1.5">
               <!-- Tiles injected by JS -->
             </div>
           </div>
 
           <!-- Optional Hint Box -->
-          <div id="word-hint-box" class="hidden max-w-lg mx-auto bg-amberLight border-2 border-amberWarm/30 rounded-2xl p-4 text-navy">
+          <div id="word-hint-box" class="hidden max-w-lg mx-auto bg-amberLight border-2 border-amberWarm/30 rounded-xl p-2 text-navy text-sm">
             <span class="font-bold text-amberWarm">💡 Hint:</span>
             <span id="word-hint-text" class="ml-1"></span>
           </div>
 
           <!-- Input & Check -->
-          <div class="max-w-md mx-auto space-y-3">
+          <div class="max-w-md mx-auto space-y-2">
             <input
               id="word-input"
               type="text"
@@ -618,101 +721,88 @@
               autocapitalize="characters"
               placeholder="Type your word here..."
               onkeydown="if(event.key==='Enter') checkWordAnswer()"
-              class="w-full px-5 py-4 rounded-2xl bg-white border-2 border-navy/25 text-center text-2xl font-bold uppercase tracking-widest text-navy placeholder:text-navy/35 placeholder:normal-case placeholder:tracking-normal placeholder:font-normal focus:border-sage"
+              class="w-full px-3 py-2 rounded-xl bg-white border-2 border-navy/25 text-center text-lg font-bold uppercase tracking-widest text-navy placeholder:text-navy/35 placeholder:normal-case placeholder:tracking-normal placeholder:font-normal focus:border-sage"
             />
-            <button onclick="checkWordAnswer()" class="w-full py-3.5 rounded-2xl bg-navy text-white font-bold text-lg hover:bg-tealDeep transition">
+            <button onclick="checkWordAnswer()" class="w-full py-2 rounded-xl bg-navy text-white font-bold hover:bg-tealDeep transition">
               Check Word
             </button>
           </div>
 
           <!-- Helpful, stress-free action buttons -->
-          <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <button onclick="revealWordHint()" class="px-5 py-2.5 rounded-xl bg-white border-2 border-amberWarm/40 text-navy font-semibold hover:bg-amberLight transition">
-              💡 Reveal Hint
+          <div class="flex flex-wrap items-center justify-center gap-2">
+            <button onclick="revealWordHint()" class="px-3 py-1.5 rounded-lg bg-white border-2 border-amberWarm/40 text-navy font-semibold text-sm hover:bg-amberLight transition">
+              💡 Hint
             </button>
-            <button onclick="showWordAnswer()" class="px-5 py-2.5 rounded-xl bg-white border-2 border-softBorder text-navy font-semibold hover:bg-creamDark transition">
+            <button onclick="showWordAnswer()" class="px-3 py-1.5 rounded-lg bg-white border-2 border-softBorder text-navy font-semibold text-sm hover:bg-creamDark transition">
               👀 Show Answer
             </button>
-            <button onclick="nextWord()" class="px-5 py-2.5 rounded-xl bg-sageLight border-2 border-sage/30 text-sage font-semibold hover:bg-sage hover:text-white transition">
+            <button onclick="nextWord()" class="px-3 py-1.5 rounded-lg bg-sageLight border-2 border-sage/30 text-sage font-semibold text-sm hover:bg-sage hover:text-white transition">
               Next Word →
             </button>
           </div>
 
           <!-- Feedback -->
-          <div id="word-feedback" class="hidden rounded-2xl p-4 border-2 max-w-md mx-auto">
-            <p id="word-feedback-text" class="font-semibold text-lg"></p>
-          </div>
-        </div>
-
-        <!-- Per-Set Score Overview -->
-        <div class="bg-white rounded-2xl p-5 border-2 border-softBorder">
-          <h4 class="text-lg font-bold text-navy mb-1">Your Score on Each Set</h4>
-          <p class="text-navy/60 text-sm mb-3">Tap a set to start on its words.</p>
-          <div id="word-set-scores" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-            <!-- Populated by JS -->
+          <div id="word-feedback" class="hidden rounded-xl p-2 border-2 max-w-md mx-auto text-sm">
+            <p id="word-feedback-text" class="font-semibold"></p>
           </div>
         </div>
       </div>
     </section>
 
     <!-- ======== VIEW 6: EXERCISE 5 — HINDI COMPREHENSION (हिंदी पठन) ======== -->
-    <section id="view-hindi" class="hidden fade-in space-y-6 font-hindi">
-      <div class="warm-card rounded-3xl p-6 sm:p-8 space-y-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h2 class="text-3xl font-bold text-navy">हिंदी पठन (Hindi Comprehension)</h2>
-            <p class="text-navy/80 mt-1">अनुच्छेद को आराम से पढ़ें और नीचे दिए गए 3 सरल प्रश्नों के उत्तर दें।</p>
-          </div>
-          <div class="flex items-center gap-3 self-start">
-            <span id="hindi-story-counter" class="bg-cream px-4 py-2 rounded-2xl border border-softBorder font-semibold text-navy text-sm sm:text-base">
+    <section id="view-hindi" class="hidden fade-in space-y-3 font-hindi">
+      <div class="warm-card rounded-3xl p-3 sm:p-5 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <h2 class="text-xl sm:text-2xl font-bold text-navy">हिंदी पठन (Hindi Comprehension)</h2>
+          <div class="flex items-center gap-2 self-start">
+            <span id="hindi-story-counter" class="bg-cream px-2.5 py-1 rounded-lg border border-softBorder font-semibold text-navy text-xs sm:text-sm">
               कहानी 1 / 4
             </span>
-            <button onclick="nextHindiStory()" class="px-5 py-2.5 rounded-2xl bg-sageLight border-2 border-sage/30 text-sage font-semibold hover:bg-sage hover:text-white transition">
-              अगला अनुच्छेद →
+            <button onclick="nextHindiStory()" class="px-3 py-1.5 rounded-lg bg-sageLight border-2 border-sage/30 text-sage font-semibold text-sm hover:bg-sage hover:text-white transition">
+              अगला →
             </button>
           </div>
         </div>
 
-        <!-- Passage Card -->
-        <div class="bg-cream rounded-3xl p-6 sm:p-8 border-2 border-softBorder space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 id="hindi-story-title" class="text-2xl font-bold text-tealDeep"></h3>
-            <span id="hindi-story-score-badge" class="bg-amberLight border border-amberWarm/30 text-amberWarm px-3 py-1 rounded-xl font-bold text-sm">
-              अंक: 0 / 3 सही
-            </span>
-          </div>
-          <p id="hindi-story-text" class="text-navy text-lg sm:text-xl leading-loose tracking-wide">
-            <!-- Hindi paragraph injected by JS -->
-          </p>
-        </div>
-
         <!-- Per-Story Score Overview -->
-        <div class="bg-white rounded-2xl p-5 border-2 border-softBorder">
-          <h4 class="text-lg font-bold text-navy mb-1">आपके अंक — हर कहानी पर (Your Score on Each Story)</h4>
-          <p class="text-navy/60 text-sm mb-3">कहानी पढ़ने के लिए उस पर टैप करें (Tap a story to read it).</p>
-          <div id="hindi-story-scores" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+        <div class="bg-white rounded-xl p-2 border-2 border-softBorder">
+          <h4 class="text-sm font-bold text-navy">आपके अंक — हर कहानी पर <span class="font-normal text-navy/60">(टैप करें)</span></h4>
+          <div id="hindi-story-scores" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 mt-1.5">
             <!-- Populated by JS -->
           </div>
         </div>
 
+        <!-- Passage Card -->
+        <div class="bg-cream rounded-2xl p-3 border-2 border-softBorder space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 id="hindi-story-title" class="text-lg font-bold text-tealDeep"></h3>
+            <span id="hindi-story-score-badge" class="bg-amberLight border border-amberWarm/30 text-amberWarm px-2 py-0.5 rounded-lg font-bold text-xs">
+              अंक: 0 / 3 सही
+            </span>
+          </div>
+          <p id="hindi-story-text" class="text-navy text-base sm:text-lg leading-relaxed tracking-wide">
+            <!-- Hindi paragraph injected by JS -->
+          </p>
+        </div>
+
         <!-- Comprehension Questions -->
-        <div class="space-y-4">
-          <h4 class="text-xl font-bold text-navy">प्रश्न (Questions):</h4>
-          <div id="hindi-questions-list" class="space-y-5">
+        <div class="space-y-2">
+          <h4 class="text-base font-bold text-navy">प्रश्न (Questions):</h4>
+          <div id="hindi-questions-list" class="space-y-2.5">
             <!-- 3 MCQ cards injected by JS -->
           </div>
         </div>
 
         <!-- Story Completion Banner -->
-        <div id="hindi-story-complete" class="hidden rounded-2xl p-6 bg-sageLight border-2 border-sage/40 text-center space-y-3">
-          <p id="hindi-complete-title" class="text-2xl font-bold text-navy"></p>
-          <p id="hindi-complete-text" class="text-navy/85 text-base sm:text-lg"></p>
-          <div class="pt-2 flex flex-wrap justify-center gap-3">
-            <button onclick="retryHindiStory()" class="px-6 py-3 rounded-2xl bg-white border-2 border-sage text-sage font-semibold hover:bg-cream transition">
+        <div id="hindi-story-complete" class="hidden rounded-xl p-3 bg-sageLight border-2 border-sage/40 text-center space-y-1.5">
+          <p id="hindi-complete-title" class="text-lg font-bold text-navy"></p>
+          <p id="hindi-complete-text" class="text-navy/85 text-sm"></p>
+          <div class="pt-1 flex flex-wrap justify-center gap-2">
+            <button onclick="retryHindiStory()" class="px-3 py-1.5 rounded-lg bg-white border-2 border-sage text-sage font-semibold text-sm hover:bg-cream transition">
               ↻ फिर से प्रयास करें
             </button>
-            <button onclick="nextHindiStory()" class="px-7 py-3 rounded-2xl bg-sage text-white font-semibold hover:opacity-95 transition">
-              अगला अनुच्छेद (Next Story) →
+            <button onclick="nextHindiStory()" class="px-4 py-1.5 rounded-lg bg-sage text-white font-semibold text-sm hover:opacity-95 transition">
+              अगला अनुच्छेद →
             </button>
           </div>
         </div>
@@ -720,81 +810,73 @@
     </section>
 
     <!-- ======== VIEW 7: EXERCISE 6 — PATTERN & SHAPE REPEAT ======== -->
-    <section id="view-patterns" class="hidden fade-in space-y-6">
-      <div class="warm-card rounded-3xl p-6 sm:p-8 space-y-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h2 class="font-serif text-3xl font-bold text-navy">Pattern & Shape Repeat</h2>
-            <p class="text-navy/80 mt-1">Watch the shapes appear one by one, then tap them back in the same order.</p>
-            <span id="pattern-round-badge" class="inline-block mt-2 px-3 py-1 rounded-xl bg-creamDark border border-navy/15 text-tealDeep font-semibold text-xs sm:text-sm">
-              Fresh Pattern • Round 1
-            </span>
-          </div>
+    <section id="view-patterns" class="hidden fade-in space-y-3">
+      <div class="warm-card rounded-3xl p-3 sm:p-5 space-y-3">
+        <div>
+          <h2 class="font-serif text-xl sm:text-2xl font-bold text-navy">Pattern & Shape Repeat</h2>
+          <span id="pattern-round-badge" class="inline-block mt-1 px-2.5 py-1 rounded-lg bg-creamDark border border-navy/15 text-tealDeep font-semibold text-xs">
+            Fresh Pattern • Round 1
+          </span>
+          <span id="pattern-level-badge" class="inline-block mt-1 ml-1 px-2.5 py-1 rounded-lg bg-amberLight border border-amberWarm/30 text-amberWarm font-semibold text-xs">
+            🔒 Level 2 Locked (0 / 3)
+          </span>
         </div>
 
         <!-- Level Info -->
-        <div class="flex flex-wrap items-center justify-between gap-4 bg-cream rounded-2xl p-4 border border-softBorder">
-          <div class="flex items-center gap-6">
-            <div>
-              <span class="text-xs font-semibold uppercase text-navy/60 block">Pattern Length</span>
-              <span class="text-2xl font-bold text-tealDeep" id="pattern-length-display">3 shapes</span>
-            </div>
-            <div>
-              <span class="text-xs font-semibold uppercase text-navy/60 block">Best Length</span>
-              <span class="text-2xl font-bold text-amberWarm" id="pattern-best-display">3 shapes</span>
-            </div>
-          </div>
+        <div class="flex flex-wrap items-center gap-4 bg-cream rounded-xl p-2 border border-softBorder text-sm">
+          <span class="font-semibold text-navy">Length: <span class="text-tealDeep" id="pattern-length-display">3 shapes</span></span>
+          <span class="font-semibold text-navy">Best: <span class="text-amberWarm" id="pattern-best-display">3 shapes</span></span>
         </div>
 
         <!-- Display Area -->
-        <div class="bg-white border-2 border-softBorder rounded-3xl p-6 sm:p-8 text-center min-h-[160px] flex flex-col items-center justify-center">
-          <p id="pattern-status" class="text-navy/70 font-medium mb-2">Press Start when you're ready</p>
-          <div id="pattern-big-display" class="text-6xl sm:text-7xl font-bold min-h-[80px] flex items-center justify-center">
+        <div class="bg-white border-2 border-softBorder rounded-2xl p-3 text-center min-h-[90px] flex flex-col items-center justify-center">
+          <p id="pattern-status" class="text-navy/70 text-sm font-medium mb-1">Press Start when you're ready</p>
+          <div id="pattern-big-display" class="text-4xl sm:text-5xl font-bold min-h-[52px] flex items-center justify-center">
             —
           </div>
         </div>
 
         <!-- Start / Next Button -->
         <div class="text-center" id="pattern-start-area">
-          <button onclick="startPatternRound()" class="px-8 py-4 rounded-2xl bg-sage text-white font-bold text-lg hover:opacity-95 transition shadow-sm">
+          <button onclick="startPatternRound()" class="px-6 py-2.5 rounded-xl bg-sage text-white font-bold hover:opacity-95 transition shadow-sm">
             ▶ Show Pattern
           </button>
         </div>
 
         <!-- Shape Keypad (visible during input phase) -->
-        <div id="pattern-input-area" class="hidden max-w-sm mx-auto space-y-4">
-          <div class="bg-cream border-2 border-navy/20 rounded-2xl p-4 text-center">
-            <span class="text-xs font-semibold uppercase text-navy/60 block mb-1">Your Entry</span>
-            <div id="pattern-user-entry" class="text-3xl sm:text-4xl font-bold tracking-[0.25em] min-h-[44px]">
+        <div id="pattern-input-area" class="hidden max-w-xs mx-auto space-y-2">
+          <div class="bg-cream border-2 border-navy/20 rounded-xl p-2 text-center">
+            <span class="text-xs font-semibold uppercase text-navy/60 block">Your Entry</span>
+            <div id="pattern-user-entry" class="text-2xl font-bold tracking-[0.25em] min-h-[32px]">
               _
             </div>
           </div>
 
-          <div class="grid grid-cols-4 gap-3">
-            <button onclick="tapPatternKey('circle')" class="py-4 rounded-2xl bg-white border-2 border-softBorder text-3xl hover:bg-cream active:scale-95 transition">🔴</button>
-            <button onclick="tapPatternKey('square')" class="py-4 rounded-2xl bg-white border-2 border-softBorder text-3xl hover:bg-cream active:scale-95 transition">🟦</button>
-            <button onclick="tapPatternKey('triangle')" class="py-4 rounded-2xl bg-white border-2 border-softBorder text-3xl hover:bg-cream active:scale-95 transition">🔺</button>
-            <button onclick="tapPatternKey('star')" class="py-4 rounded-2xl bg-white border-2 border-softBorder text-3xl hover:bg-cream active:scale-95 transition">⭐</button>
-            <button onclick="tapPatternKey('green')" class="py-4 rounded-2xl bg-white border-2 border-softBorder text-3xl hover:bg-cream active:scale-95 transition">🟢</button>
-            <button onclick="tapPatternKey('purple')" class="py-4 rounded-2xl bg-white border-2 border-softBorder text-3xl hover:bg-cream active:scale-95 transition">🟣</button>
-            <button onclick="clearPatternEntry()" class="py-4 rounded-2xl bg-creamDark border-2 border-softBorder text-sm font-bold text-navy hover:bg-amberLight transition">Clear</button>
-            <button onclick="backspacePatternEntry()" class="py-4 rounded-2xl bg-creamDark border-2 border-softBorder text-xl font-bold text-navy hover:bg-amberLight transition" aria-label="Backspace">⌫</button>
+          <div class="grid grid-cols-4 gap-1.5">
+            <button onclick="tapPatternKey('circle')" class="py-2.5 rounded-xl bg-white border-2 border-softBorder text-xl hover:bg-cream active:scale-95 transition">🔴</button>
+            <button onclick="tapPatternKey('square')" class="py-2.5 rounded-xl bg-white border-2 border-softBorder text-xl hover:bg-cream active:scale-95 transition">🟦</button>
+            <button onclick="tapPatternKey('triangle')" class="py-2.5 rounded-xl bg-white border-2 border-softBorder text-xl hover:bg-cream active:scale-95 transition">🔺</button>
+            <button onclick="tapPatternKey('star')" class="py-2.5 rounded-xl bg-white border-2 border-softBorder text-xl hover:bg-cream active:scale-95 transition">⭐</button>
+            <button onclick="tapPatternKey('green')" class="py-2.5 rounded-xl bg-white border-2 border-softBorder text-xl hover:bg-cream active:scale-95 transition">🟢</button>
+            <button onclick="tapPatternKey('purple')" class="py-2.5 rounded-xl bg-white border-2 border-softBorder text-xl hover:bg-cream active:scale-95 transition">🟣</button>
+            <button onclick="clearPatternEntry()" class="py-2.5 rounded-xl bg-creamDark border-2 border-softBorder text-xs font-bold text-navy hover:bg-amberLight transition">Clear</button>
+            <button onclick="backspacePatternEntry()" class="py-2.5 rounded-xl bg-creamDark border-2 border-softBorder text-base font-bold text-navy hover:bg-amberLight transition" aria-label="Backspace">⌫</button>
           </div>
 
-          <button onclick="checkPatternSequence()" class="w-full py-4 rounded-2xl bg-navy text-white font-bold text-lg hover:bg-tealDeep transition">
+          <button onclick="checkPatternSequence()" class="w-full py-2.5 rounded-xl bg-navy text-white font-bold hover:bg-tealDeep transition">
             Check Pattern
           </button>
         </div>
 
         <!-- Feedback Banner -->
-        <div id="pattern-feedback" class="hidden rounded-2xl p-5 text-center space-y-2 border-2">
-          <p id="pattern-feedback-title" class="font-serif text-2xl font-bold text-navy"></p>
-          <p id="pattern-feedback-text" class="text-navy/85 text-base"></p>
-          <div class="pt-2 flex flex-wrap items-center justify-center gap-3">
-            <button id="pattern-retry-btn" onclick="retryPatternRound()" class="hidden px-7 py-3 rounded-2xl bg-white border-2 border-sage text-sage font-semibold hover:bg-cream transition">
-              ↻ Try This Pattern Again
+        <div id="pattern-feedback" class="hidden rounded-xl p-3 text-center space-y-1.5 border-2">
+          <p id="pattern-feedback-title" class="font-serif text-lg font-bold text-navy"></p>
+          <p id="pattern-feedback-text" class="text-navy/85 text-sm"></p>
+          <div class="pt-1 flex flex-wrap items-center justify-center gap-2">
+            <button id="pattern-retry-btn" onclick="retryPatternRound()" class="hidden px-4 py-1.5 rounded-lg bg-white border-2 border-sage text-sage font-semibold text-sm hover:bg-cream transition">
+              ↻ Try Again
             </button>
-            <button onclick="startPatternRound()" class="px-7 py-3 rounded-2xl bg-sage text-white font-semibold hover:opacity-95 transition">
+            <button onclick="startPatternRound()" class="px-4 py-1.5 rounded-lg bg-sage text-white font-semibold text-sm hover:opacity-95 transition">
               Next Pattern →
             </button>
           </div>
@@ -802,7 +884,60 @@
       </div>
     </section>
 
-    <!-- ======== VIEW 8: PROGRESS & DAILY HABITS ======== -->
+    <!-- ======== VIEW 9: EXERCISE 7 — SUDOKU 8×8 ======== -->
+    <section id="view-sudoku" class="hidden fade-in space-y-3">
+      <div class="warm-card rounded-3xl p-3 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="font-serif text-xl sm:text-2xl font-bold text-navy">Sudoku</h2>
+          <button onclick="startSudokuPuzzle()" class="shrink-0 px-3 py-1.5 rounded-xl bg-white border-2 border-softBorder font-semibold text-navy text-sm hover:border-sage hover:text-sage transition-colors">
+            ↻ New
+          </button>
+        </div>
+
+        <!-- Stats Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-cream rounded-xl p-2 border border-softBorder text-sm">
+          <div class="flex items-center gap-4">
+            <span class="font-semibold text-navy">Filled: <span id="sudoku-filled-count" class="text-navy">0 / 0</span></span>
+            <span class="font-semibold text-amberWarm">Best: <span id="sudoku-best-score">0</span></span>
+          </div>
+          <span id="sudoku-status" class="font-semibold text-sage bg-sageLight px-2.5 py-1 rounded-lg text-xs sm:text-sm">
+            Tap a box, then a number
+          </span>
+          <span id="sudoku-level-badge" class="font-semibold text-amberWarm bg-amberLight px-2.5 py-1 rounded-lg text-xs">
+            🔒 Level 2 Locked (0 / 3)
+          </span>
+        </div>
+
+        <!-- Puzzle Board -->
+        <div id="sudoku-board"></div>
+
+        <!-- Number Pad (buttons injected by JS — count varies by level) -->
+        <div class="max-w-xs mx-auto space-y-2">
+          <div id="sudoku-number-pad" class="grid grid-cols-5 gap-1.5">
+            <!-- Populated by JS -->
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="clearSudokuSelectedCell()" class="py-2 rounded-xl bg-creamDark border-2 border-softBorder text-sm font-bold text-navy hover:bg-amberLight transition">
+              Clear Box
+            </button>
+            <button onclick="checkSudokuAnswers()" class="py-2 rounded-xl bg-navy text-white font-bold text-sm hover:bg-tealDeep transition">
+              Check
+            </button>
+          </div>
+        </div>
+
+        <!-- Feedback Banner -->
+        <div id="sudoku-feedback" class="hidden rounded-xl p-3 text-center space-y-1.5 border-2">
+          <p id="sudoku-feedback-title" class="font-serif text-lg font-bold text-navy"></p>
+          <p id="sudoku-feedback-text" class="text-navy/85 text-sm"></p>
+          <button onclick="startSudokuPuzzle()" class="px-4 py-2 rounded-xl bg-sage text-white font-semibold text-sm hover:opacity-95 transition">
+            Try a New Puzzle
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======== VIEW 10: PROGRESS & DAILY HABITS ======== -->
     <section id="view-progress" class="hidden fade-in space-y-6">
       <div class="warm-card rounded-3xl p-6 sm:p-8 space-y-8">
         <div>
@@ -825,7 +960,7 @@
             <div class="text-sm font-semibold text-navy/80 mt-1">Day Streak 🔥</div>
           </div>
           <div class="bg-cream border-2 border-softBorder rounded-2xl p-5 text-center">
-            <div class="text-3xl font-bold text-tealDeep" id="prog-today">0 / 6</div>
+            <div class="text-3xl font-bold text-tealDeep" id="prog-today">0 / 7</div>
             <div class="text-sm font-semibold text-navy/80 mt-1">Today's Exercises</div>
           </div>
         </div>
@@ -855,7 +990,7 @@
           <p class="text-navy/75 text-sm sm:text-base">
             Small daily habits support memory, mood, and mental energy. Tap each one as you complete it today.
           </p>
-          <div id="habits-list" class="space-y-3 pt-1">
+          <div id="habits-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
             <!-- Interactive habit checkboxes injected by JS -->
           </div>
         </div>
@@ -877,7 +1012,7 @@
       </div>
     </section>
 
-    <!-- ======== VIEW 9: ADMIN DASHBOARD ======== -->
+    <!-- ======== VIEW 11: ADMIN DASHBOARD ======== -->
     <section id="view-admin" class="hidden fade-in space-y-6">
       <div class="warm-card rounded-3xl p-6 sm:p-8 space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-4">
@@ -912,6 +1047,8 @@
     </section>
 
   </main>
+
+  </div>
 
   <!-- ================= FOOTER & WELLNESS DISCLAIMER ================= -->
   <footer class="bg-white border-t-2 border-softBorder mt-10">

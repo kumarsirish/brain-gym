@@ -1,6 +1,6 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+    import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyD7rjnq3WTRuDkw9lBjdVXHeVHPXrNosPw",
@@ -32,6 +32,11 @@
     window.fbSaveUserData = async function (email, data) {
       await window.fbReady;
       await setDoc(doc(db, 'users', emailToDocId(email)), data);
+    };
+
+    window.fbDeleteUser = async function (email) {
+      await window.fbReady;
+      await deleteDoc(doc(db, 'users', emailToDocId(email)));
     };
 
     window.fbLoadAllUsers = async function () {
