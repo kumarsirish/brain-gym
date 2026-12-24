@@ -54,6 +54,7 @@ const MEMORY_THEMES = extractArrayLiteral(appJsSource, 'DEFAULT_MEMORY_THEMES');
 const SHOPPING_SETS = extractArrayLiteral(appJsSource, 'DEFAULT_SHOPPING_SETS');
 const WORD_SETS = extractArrayLiteral(appJsSource, 'DEFAULT_WORD_SETS');
 const HINDI_STORIES = extractArrayLiteral(appJsSource, 'DEFAULT_HINDI_STORIES');
+const GK_SETS = extractArrayLiteral(appJsSource, 'DEFAULT_GK_SETS');
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -73,6 +74,9 @@ async function main() {
 
   await setDoc(doc(db, 'content', 'hindiStories'), { stories: HINDI_STORIES });
   console.log(`Seeded hindiStories (${HINDI_STORIES.length} stories)`);
+
+  await setDoc(doc(db, 'content', 'gkSets'), { sets: GK_SETS });
+  console.log(`Seeded gkSets (${GK_SETS.length} sets)`);
 
   console.log('Done.');
   process.exit(0);

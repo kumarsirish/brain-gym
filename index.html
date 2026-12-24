@@ -157,6 +157,10 @@
           <span class="text-xl sm:text-2xl">🔢</span>
           <span>Sudoku</span>
         </button>
+        <button onclick="navigateTo('gk')" data-nav="gk" class="nav-btn flex flex-col items-center gap-1 w-full px-2 py-2.5 rounded-xl font-semibold text-xs sm:text-sm text-center transition-all border-2">
+          <span class="text-xl sm:text-2xl">🌍</span>
+          <span>GK</span>
+        </button>
         <button onclick="navigateTo('progress')" data-nav="progress" class="nav-btn flex flex-col items-center gap-1 w-full px-2 py-2.5 rounded-xl font-semibold text-xs sm:text-sm text-center transition-all border-2">
           <span class="text-xl sm:text-2xl">📊</span>
           <span>Progress</span>
@@ -198,7 +202,7 @@
               <div class="text-xs sm:text-sm font-semibold text-navy/80 mt-1">Streak 🔥</div>
             </div>
             <div class="bg-sageLight border-2 border-sage/30 rounded-2xl p-3 sm:p-4 text-center min-w-[95px] sm:min-w-[115px]">
-              <div class="text-2xl sm:text-3xl font-bold text-sage" id="home-today-count">0/7</div>
+              <div class="text-2xl sm:text-3xl font-bold text-sage" id="home-today-count">0/8</div>
               <div class="text-xs sm:text-sm font-semibold text-navy/80 mt-1">Today ✨</div>
             </div>
           </div>
@@ -422,6 +426,37 @@
               </div>
             </div>
             <div class="mt-5 pt-4 border-t border-softBorder flex items-center justify-between text-tealDeep font-bold">
+              <span>Start Exercise</span>
+              <span class="text-xl">→</span>
+            </div>
+          </button>
+
+          <!-- Card 8: General Knowledge -->
+          <button onclick="navigateTo('gk')" class="warm-card warm-card-interactive rounded-3xl p-6 text-left flex flex-col justify-between h-full">
+            <div>
+              <div class="flex items-start justify-between gap-3 mb-4">
+                <div class="w-14 h-14 rounded-2xl bg-sageLight border border-sage/20 flex items-center justify-center text-3xl">
+                  🌍
+                </div>
+                <span id="badge-home-gk" class="hidden px-3 py-1 rounded-full text-xs font-bold bg-sage text-white">
+                  ✓ Done Today
+                </span>
+              </div>
+              <h4 class="font-serif text-2xl font-bold text-navy mb-2">General Knowledge</h4>
+              <p class="text-navy/80 text-base leading-relaxed">
+                Test yourself on geography, history, science, and current affairs with friendly multiple-choice questions.
+              </p>
+              <div class="mt-3">
+                <div class="flex items-center justify-between text-xs font-semibold text-navy/60 mb-1">
+                  <span>Progress</span>
+                  <span id="home-progress-gk-text">0%</span>
+                </div>
+                <div class="w-full h-1.5 bg-creamDark rounded-full overflow-hidden">
+                  <div id="home-progress-gk-bar" class="h-full bg-sage rounded-full" style="width: 0%"></div>
+                </div>
+              </div>
+            </div>
+            <div class="mt-5 pt-4 border-t border-softBorder flex items-center justify-between text-sage font-bold">
               <span>Start Exercise</span>
               <span class="text-xl">→</span>
             </div>
@@ -937,6 +972,63 @@
       </div>
     </section>
 
+    <!-- ======== VIEW 9b: EXERCISE 8 — GENERAL KNOWLEDGE ======== -->
+    <section id="view-gk" class="hidden fade-in space-y-3">
+      <div class="warm-card rounded-3xl p-3 sm:p-5 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <h2 class="font-serif text-xl sm:text-2xl font-bold text-navy">General Knowledge</h2>
+          <div class="flex items-center gap-2 self-start">
+            <span id="gk-set-counter" class="bg-cream px-2.5 py-1 rounded-lg border border-softBorder font-semibold text-navy text-xs sm:text-sm">
+              Set 1 / 9
+            </span>
+            <button onclick="nextGkSet()" class="px-3 py-1.5 rounded-lg bg-sageLight border-2 border-sage/30 text-sage font-semibold text-sm hover:bg-sage hover:text-white transition">
+              Next →
+            </button>
+          </div>
+        </div>
+
+        <!-- Per-Set Score Overview -->
+        <div class="bg-white rounded-xl p-2 border-2 border-softBorder">
+          <h4 class="text-sm font-bold text-navy">Your Score on Each Set <span class="font-normal text-navy/60">(tap to play)</span></h4>
+          <div id="gk-set-scores" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 mt-1.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Quiz Set Card -->
+        <div class="bg-cream rounded-2xl p-3 border-2 border-softBorder space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 id="gk-set-title" class="text-lg font-bold text-tealDeep"></h3>
+            <span id="gk-set-score-badge" class="bg-amberLight border border-amberWarm/30 text-amberWarm px-2 py-0.5 rounded-lg font-bold text-xs">
+              Score: 0 / 5 correct
+            </span>
+          </div>
+        </div>
+
+        <!-- Quiz Questions -->
+        <div class="space-y-2">
+          <h4 class="text-base font-bold text-navy">Questions:</h4>
+          <div id="gk-questions-list" class="space-y-2.5">
+            <!-- MCQ cards injected by JS -->
+          </div>
+        </div>
+
+        <!-- Set Completion Banner -->
+        <div id="gk-set-complete" class="hidden rounded-xl p-3 bg-sageLight border-2 border-sage/40 text-center space-y-1.5">
+          <p id="gk-complete-title" class="text-lg font-bold text-navy"></p>
+          <p id="gk-complete-text" class="text-navy/85 text-sm"></p>
+          <div class="pt-1 flex flex-wrap justify-center gap-2">
+            <button onclick="retryGkSet()" class="px-3 py-1.5 rounded-lg bg-white border-2 border-sage text-sage font-semibold text-sm hover:bg-cream transition">
+              ↻ Try Again
+            </button>
+            <button onclick="nextGkSet()" class="px-4 py-1.5 rounded-lg bg-sage text-white font-semibold text-sm hover:opacity-95 transition">
+              Next Set →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- ======== VIEW 10: PROGRESS & DAILY HABITS ======== -->
     <section id="view-progress" class="hidden fade-in space-y-6">
       <div class="warm-card rounded-3xl p-6 sm:p-8 space-y-8">
@@ -960,7 +1052,7 @@
             <div class="text-sm font-semibold text-navy/80 mt-1">Day Streak 🔥</div>
           </div>
           <div class="bg-cream border-2 border-softBorder rounded-2xl p-5 text-center">
-            <div class="text-3xl font-bold text-tealDeep" id="prog-today">0 / 7</div>
+            <div class="text-3xl font-bold text-tealDeep" id="prog-today">0 / 8</div>
             <div class="text-sm font-semibold text-navy/80 mt-1">Today's Exercises</div>
           </div>
         </div>

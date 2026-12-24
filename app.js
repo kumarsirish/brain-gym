@@ -34,6 +34,7 @@
           hindi: 0,
           patterns: 0,
           sudoku: 0,
+          gk: 0,
         },
         attemptsByExercise: {
           memory: 0,
@@ -43,6 +44,7 @@
           hindi: 0,
           patterns: 0,
           sudoku: 0,
+          gk: 0,
         },
         bestMemoryMovesEasy: null,
         bestMemoryScore: 0,
@@ -50,11 +52,13 @@
         bestNumberSpan: 3,
         bestWordScore: 0,
         bestHindiScore: 0,
+        bestGkScore: 0,
         hindiStoryScores: {},
         memoryThemeScores: {},
         shoppingListScores: {},
         shoppingListPerfect: [],
         wordSetScores: {},
+        gkSetScores: {},
         bestPatternSpan: 3,
         bestSudokuScore: 0,
         bestSudokuSolved: 0,
@@ -68,6 +72,7 @@
           hindi: 1,
           patterns: 1,
           sudoku: 1,
+          gk: 1,
         },
         todayDate: getTodayKey(),
         todayDone: {
@@ -78,6 +83,7 @@
           hindi: false,
           patterns: false,
           sudoku: false,
+          gk: false,
         },
         wordsSolvedToday: 0,
         habitsToday: {
@@ -98,6 +104,7 @@
           hindiCompletedStories: [],
           patternRound: 1,
           lastPatternSeq: '',
+          gkSetIndex: 0,
         }
       };
     }
@@ -109,7 +116,7 @@
       if (parsed.todayDate !== getTodayKey()) {
         parsed.todayDate = getTodayKey();
         parsed.todayScore = 0;
-        parsed.todayDone = { memory: false, shopping: false, numbers: false, words: false, hindi: false, patterns: false, sudoku: false };
+        parsed.todayDone = { memory: false, shopping: false, numbers: false, words: false, hindi: false, patterns: false, sudoku: false, gk: false };
         parsed.wordsSolvedToday = 0;
         parsed.habitsToday = { water: false, walk: false, sleep: false, learn: false, social: false };
       }
@@ -124,6 +131,7 @@
         memoryThemeScores: { ...defaults.memoryThemeScores, ...(parsed.memoryThemeScores || {}) },
         shoppingListScores: { ...defaults.shoppingListScores, ...(parsed.shoppingListScores || {}) },
         wordSetScores: { ...defaults.wordSetScores, ...(parsed.wordSetScores || {}) },
+        gkSetScores: { ...defaults.gkSetScores, ...(parsed.gkSetScores || {}) },
         exerciseLevel: { ...defaults.exerciseLevel, ...(parsed.exerciseLevel || {}) },
         todayDone: { ...defaults.todayDone, ...(parsed.todayDone || {}) },
         habitsToday: { ...defaults.habitsToday, ...(parsed.habitsToday || {}) },
@@ -298,16 +306,18 @@
 
     async function loadAllContent() {
       try {
-        const [memory, shopping, words, hindi] = await Promise.all([
+        const [memory, shopping, words, hindi, gk] = await Promise.all([
           window.fbLoadContent('memoryThemes'),
           window.fbLoadContent('shoppingSets'),
           window.fbLoadContent('wordSets'),
           window.fbLoadContent('hindiStories'),
+          window.fbLoadContent('gkSets'),
         ]);
         if (memory && Array.isArray(memory.themes)) MEMORY_THEMES = memory.themes;
         if (shopping && Array.isArray(shopping.sets)) SHOPPING_SETS = shopping.sets;
         if (words && Array.isArray(words.sets)) WORD_SETS = words.sets;
         if (hindi && Array.isArray(hindi.stories)) HINDI_STORIES = hindi.stories;
+        if (gk && Array.isArray(gk.sets)) GK_SETS = gk.sets;
       } catch (e) {
         // Offline or cloud unavailable: keep using the hardcoded fallback content
       }
@@ -345,14 +355,14 @@
       return (item.level || 1) > unlockedLevel;
     }
 
-    function lockedContentCardHTML(idx, label) {
+    function lockedContentCardHTML(idx, label, requiredLevel = 2) {
       return `
         <div class="p-3 rounded-xl border-2 border-softBorder bg-cream text-left">
           <div class="font-semibold text-navy flex items-center justify-between gap-2">
             <span>${idx + 1}. ${label}</span>
             <span>🔒</span>
           </div>
-          <div class="text-navy/70 mt-1">Locked — finish Level 1 to unlock</div>
+          <div class="text-navy/70 mt-1">Locked — finish Level ${requiredLevel - 1} to unlock</div>
         </div>
       `;
     }
@@ -390,27 +400,44 @@
       const maxForStory = (story.questions.length * 15) + 20;
       return appData.hindiStoryScores[idx] === maxForStory;
     }
-
-    // For exercises with no fixed content list (Numbers, Patterns, Sudoku),
-    // show progress toward Level 2 as a small badge instead of a locked card.
-    function levelBadgeText(exerciseKey, clears) {
-      if ((appData.exerciseLevel[exerciseKey] || 1) >= 2) return '✓ Level 2 Unlocked';
-      return `🔒 Level 2 Locked (${clears || 0} / 3)`;
+    function isGkSetDone(idx) {
+      return !!appData.gkSetScores[idx];
     }
 
-    // Checks whether every active Level-1 item in `items` has been completed
-    // correctly (per isItemDoneByIndex), and if so, unlocks Level 2 for that
-    // exercise. Returns true the moment it unlocks (for a one-time celebration).
-    function maybeUnlockLevel2(exerciseKey, items, isItemDoneByIndex) {
-      if ((appData.exerciseLevel[exerciseKey] || 1) >= 2) return false;
-      const level1Indices = [];
+    // Highest level any exercise can reach. Raising this later only requires
+    // adding higher-"level" content items (or adaptive caps) — every helper
+    // below already works for an arbitrary number of levels.
+    const MAX_EXERCISE_LEVEL = 3;
+
+    // Clears needed at the current level before adaptive exercises (Numbers,
+    // Patterns, Sudoku — no fixed content list) unlock the next one.
+    function adaptiveLevelThreshold(level) {
+      return level === 1 ? 3 : 6;
+    }
+
+    // For exercises with no fixed content list (Numbers, Patterns, Sudoku),
+    // show progress toward the next level as a small badge instead of a locked card.
+    function levelBadgeText(exerciseKey, clears) {
+      const level = appData.exerciseLevel[exerciseKey] || 1;
+      if (level >= MAX_EXERCISE_LEVEL) return `✓ Level ${MAX_EXERCISE_LEVEL} Unlocked`;
+      return `🔒 Level ${level + 1} Locked (${clears || 0} / ${adaptiveLevelThreshold(level)})`;
+    }
+
+    // Checks whether every active item at the exercise's current level has
+    // been completed correctly (per isItemDoneByIndex), and if so, unlocks
+    // the next level for that exercise. Returns true the moment it unlocks
+    // (for a one-time celebration).
+    function maybeUnlockNextLevel(exerciseKey, items, isItemDoneByIndex) {
+      const currentLevel = appData.exerciseLevel[exerciseKey] || 1;
+      if (currentLevel >= MAX_EXERCISE_LEVEL) return false;
+      const currentLevelIndices = [];
       items.forEach((item, idx) => {
-        if ((item.level || 1) === 1 && item.active !== false) level1Indices.push(idx);
+        if ((item.level || 1) === currentLevel && item.active !== false) currentLevelIndices.push(idx);
       });
-      if (level1Indices.length === 0) return false;
-      const allDone = level1Indices.every(idx => isItemDoneByIndex(idx));
+      if (currentLevelIndices.length === 0) return false;
+      const allDone = currentLevelIndices.every(idx => isItemDoneByIndex(idx));
       if (allDone) {
-        appData.exerciseLevel[exerciseKey] = 2;
+        appData.exerciseLevel[exerciseKey] = currentLevel + 1;
         saveData();
         return true;
       }
@@ -537,7 +564,7 @@
       if (view !== 'shopping') clearShoppingTimer();
 
       // Hide all views
-      ['home', 'memory', 'shopping', 'numbers', 'words', 'hindi', 'patterns', 'sudoku', 'progress', 'admin'].forEach(v => {
+      ['home', 'memory', 'shopping', 'numbers', 'words', 'hindi', 'patterns', 'sudoku', 'gk', 'progress', 'admin'].forEach(v => {
         const el = document.getElementById(`view-${v}`);
         if (el) el.classList.add('hidden');
       });
@@ -582,6 +609,7 @@
       if (view === 'sudoku' && !sudokuState.initialized) startSudokuPuzzle();
       if (view === 'words' && !wordState.initialized) loadCurrentWord();
       if (view === 'hindi' && !hindiState.initialized) loadHindiStory(getNextUnreadHindiIndex());
+      if (view === 'gk' && !gkState.initialized) loadGkSet(getNextUnreadGkIndex());
       if (view === 'progress') renderProgressView();
       if (view === 'admin') renderAdminView();
       if (view === 'home') updateTopScorerBadge();
@@ -618,6 +646,8 @@
           return fractionDone(WORD_SETS, appData.wordSetScores);
         case 'hindi':
           return fractionDone(HINDI_STORIES, appData.hindiStoryScores);
+        case 'gk':
+          return fractionDone(GK_SETS, appData.gkSetScores);
         case 'numbers':
           return level >= 2 ? 100 : Math.round(((appData.numberMaxLevelClears || 0) / 3) * 100);
         case 'patterns':
@@ -636,9 +666,9 @@
       document.getElementById('header-total-score').textContent = appData.totalScore || 0;
       document.getElementById('home-total-score').textContent = appData.totalScore || 0;
       document.getElementById('home-streak').textContent = appData.streak;
-      document.getElementById('home-today-count').textContent = `${doneCount}/7`;
+      document.getElementById('home-today-count').textContent = `${doneCount}/${Object.keys(doneObj).length}`;
 
-      ['memory', 'shopping', 'numbers', 'words', 'hindi', 'patterns', 'sudoku'].forEach(key => {
+      ['memory', 'shopping', 'numbers', 'words', 'hindi', 'patterns', 'sudoku', 'gk'].forEach(key => {
         const badge = document.getElementById(`badge-home-${key}`);
         if (badge) {
           badge.classList.toggle('hidden', !doneObj[key]);
@@ -667,6 +697,8 @@
       { name: 'Travel & Music', icons: ['🚂', '✈️', '🎵', '🎸', '📷', '🗺️', '⛵', '🎧'], active: true, level: 1 },
       { name: 'Office & City', icons: ['💼', '🖊️', '🏙️', '🚦', '📎', '🗂️', '☂️', '🕰️'], active: true, level: 2 },
       { name: 'Ocean & Sea Life', icons: ['🐠', '🐙', '🦀', '🐬', '🐚', '⚓', '🌊', '🦈'], active: true, level: 2 },
+      { name: 'Festivals & Celebrations', icons: ['🎉', '🪔', '🎆', '🎊', '🕯️', '🎁', '🥳', '🎇'], active: true, level: 3 },
+      { name: 'Sports & Games', icons: ['⚽', '🏏', '🏸', '🏊', '🚴', '🏓', '🏆', '🎯'], active: true, level: 3 },
     ];
     let MEMORY_THEMES = DEFAULT_MEMORY_THEMES;
 
@@ -767,7 +799,7 @@
 
       container.innerHTML = MEMORY_THEMES.map((theme, idx) => {
         if (theme.active === false) return '';
-        if (isItemLocked(theme, appData.exerciseLevel.memory)) return lockedContentCardHTML(idx, theme.name);
+        if (isItemLocked(theme, appData.exerciseLevel.memory)) return lockedContentCardHTML(idx, theme.name, theme.level || 1);
         if (isMemoryThemeDone(idx)) return completedLockedCardHTML(idx, theme.name);
         const isCurrent = idx === currentThemeIdx;
         const score = appData.memoryThemeScores[idx];
@@ -841,8 +873,8 @@
             fb.classList.remove('hidden');
             renderMemoryThemeScores();
 
-            const leveledUp = maybeUnlockLevel2('memory', MEMORY_THEMES, idx => !!appData.memoryThemeScores[idx]);
-            if (leveledUp) showLevelUpToast('🎉 Level 2 Unlocked — Memory Match! New themes added.');
+            const leveledUp = maybeUnlockNextLevel('memory', MEMORY_THEMES, idx => !!appData.memoryThemeScores[idx]);
+            if (leveledUp) showLevelUpToast(`🎉 Level ${appData.exerciseLevel.memory} Unlocked — Memory Match! New themes added.`);
           }
         } else {
           setTimeout(() => {
@@ -983,6 +1015,62 @@
           { name: 'Maroon', icon: '🔴' },
           { name: 'Turquoise', icon: '🔵' },
           { name: 'Violet', icon: '🟣' },
+        ]
+      },
+      {
+        name: 'Professions',
+        active: true,
+        level: 3,
+        targetCount: 10,
+        pool: [
+          { name: 'Teacher', icon: '👩‍🏫' },
+          { name: 'Doctor', icon: '👨‍⚕️' },
+          { name: 'Farmer', icon: '👨‍🌾' },
+          { name: 'Chef', icon: '👩‍🍳' },
+          { name: 'Engineer', icon: '👷' },
+          { name: 'Tailor', icon: '🧵' },
+          { name: 'Postman', icon: '📮' },
+          { name: 'Carpenter', icon: '🪚' },
+          { name: 'Driver', icon: '🚖' },
+          { name: 'Pilot', icon: '✈️' },
+          { name: 'Fisherman', icon: '🎣' },
+          { name: 'Painter', icon: '🎨' },
+          { name: 'Electrician', icon: '🔌' },
+          { name: 'Priest', icon: '🙏' },
+          { name: 'Accountant', icon: '🧮' },
+          { name: 'Gardener', icon: '🌻' },
+          { name: 'Shopkeeper', icon: '🏪' },
+          { name: 'Musician', icon: '🎻' },
+          { name: 'Librarian', icon: '📚' },
+          { name: 'Potter', icon: '🏺' },
+        ]
+      },
+      {
+        name: 'Cities of India',
+        active: true,
+        level: 3,
+        targetCount: 10,
+        pool: [
+          { name: 'Delhi', icon: '🏙️' },
+          { name: 'Mumbai', icon: '🏙️' },
+          { name: 'Jaipur', icon: '🏰' },
+          { name: 'Chennai', icon: '🏙️' },
+          { name: 'Kolkata', icon: '🏙️' },
+          { name: 'Lucknow', icon: '🏙️' },
+          { name: 'Varanasi', icon: '🛕' },
+          { name: 'Agra', icon: '🕌' },
+          { name: 'Pune', icon: '🏙️' },
+          { name: 'Udaipur', icon: '🏞️' },
+          { name: 'Amritsar', icon: '🛕' },
+          { name: 'Bengaluru', icon: '🏙️' },
+          { name: 'Hyderabad', icon: '🏙️' },
+          { name: 'Shimla', icon: '🏔️' },
+          { name: 'Mysuru', icon: '🏰' },
+          { name: 'Kochi', icon: '🌴' },
+          { name: 'Nagpur', icon: '🏙️' },
+          { name: 'Indore', icon: '🏙️' },
+          { name: 'Bhopal', icon: '🏙️' },
+          { name: 'Patna', icon: '🏙️' },
         ]
       }
     ];
@@ -1147,8 +1235,8 @@
       saveData();
       const nextListName = SHOPPING_SETS[appData.rotation.shoppingListIndex].name;
 
-      const leveledUp = maybeUnlockLevel2('shopping', SHOPPING_SETS, idx => appData.shoppingListPerfect.includes(idx));
-      if (leveledUp) showLevelUpToast('🎉 Level 2 Unlocked — Names! New lists added.');
+      const leveledUp = maybeUnlockNextLevel('shopping', SHOPPING_SETS, idx => appData.shoppingListPerfect.includes(idx));
+      if (leveledUp) showLevelUpToast(`🎉 Level ${appData.exerciseLevel.shopping} Unlocked — Names! New lists added.`);
 
       document.getElementById('shop-phase-recall').classList.add('hidden');
       const res = document.getElementById('shop-phase-result');
@@ -1181,7 +1269,7 @@
 
       container.innerHTML = SHOPPING_SETS.map((set, idx) => {
         if (set.active === false) return '';
-        if (isItemLocked(set, appData.exerciseLevel.shopping)) return lockedContentCardHTML(idx, set.name);
+        if (isItemLocked(set, appData.exerciseLevel.shopping)) return lockedContentCardHTML(idx, set.name, set.level || 1);
         if (isShoppingListDone(idx)) return completedLockedCardHTML(idx, set.name);
         const isCurrent = idx === currentListIdx;
         const score = appData.shoppingListScores[idx];
@@ -1333,16 +1421,16 @@
           appData.bestNumberSpan = numState.length;
         }
 
-        const NUMBER_LEVEL1_MAX = 4;
-        const NUMBER_LEVEL2_MAX = 6;
-        if (appData.exerciseLevel.numbers < 2 && numState.length === NUMBER_LEVEL1_MAX) {
+        const NUMBER_LEVEL_MAX = { 1: 4, 2: 6, 3: 8 };
+        const numbersLevel = appData.exerciseLevel.numbers || 1;
+        if (numbersLevel < MAX_EXERCISE_LEVEL && numState.length === NUMBER_LEVEL_MAX[numbersLevel]) {
           appData.numberMaxLevelClears = (appData.numberMaxLevelClears || 0) + 1;
-          if (appData.numberMaxLevelClears >= 3) {
-            appData.exerciseLevel.numbers = 2;
-            showLevelUpToast('🎉 Level 2 Unlocked — Number Sequence Focus! Longer sequences unlocked.');
+          if (appData.numberMaxLevelClears >= adaptiveLevelThreshold(numbersLevel)) {
+            appData.exerciseLevel.numbers = numbersLevel + 1;
+            showLevelUpToast(`🎉 Level ${appData.exerciseLevel.numbers} Unlocked — Number Sequence Focus! Longer sequences unlocked.`);
           }
         }
-        const numberLevelCap = appData.exerciseLevel.numbers >= 2 ? NUMBER_LEVEL2_MAX : NUMBER_LEVEL1_MAX;
+        const numberLevelCap = NUMBER_LEVEL_MAX[appData.exerciseLevel.numbers] || NUMBER_LEVEL_MAX[MAX_EXERCISE_LEVEL];
         numState.length = Math.min(numberLevelCap, numState.length + 1);
         appData.rotation.numberRound = (appData.rotation.numberRound || 1) + 1;
         recordExerciseCompletion('numbers');
@@ -1497,16 +1585,16 @@
           appData.bestPatternSpan = patternState.length;
         }
 
-        const PATTERN_LEVEL1_MAX = 8;
-        const PATTERN_LEVEL2_MAX = 10;
-        if (appData.exerciseLevel.patterns < 2 && patternState.length === PATTERN_LEVEL1_MAX) {
+        const PATTERN_LEVEL_MAX = { 1: 8, 2: 10, 3: 12 };
+        const patternsLevel = appData.exerciseLevel.patterns || 1;
+        if (patternsLevel < MAX_EXERCISE_LEVEL && patternState.length === PATTERN_LEVEL_MAX[patternsLevel]) {
           appData.patternMaxLevelClears = (appData.patternMaxLevelClears || 0) + 1;
-          if (appData.patternMaxLevelClears >= 3) {
-            appData.exerciseLevel.patterns = 2;
-            showLevelUpToast('🎉 Level 2 Unlocked — Pattern & Shape Repeat! Longer patterns unlocked.');
+          if (appData.patternMaxLevelClears >= adaptiveLevelThreshold(patternsLevel)) {
+            appData.exerciseLevel.patterns = patternsLevel + 1;
+            showLevelUpToast(`🎉 Level ${appData.exerciseLevel.patterns} Unlocked — Pattern & Shape Repeat! Longer patterns unlocked.`);
           }
         }
-        const patternLevelCap = appData.exerciseLevel.patterns >= 2 ? PATTERN_LEVEL2_MAX : PATTERN_LEVEL1_MAX;
+        const patternLevelCap = PATTERN_LEVEL_MAX[appData.exerciseLevel.patterns] || PATTERN_LEVEL_MAX[MAX_EXERCISE_LEVEL];
         patternState.length = Math.min(patternLevelCap, patternState.length + 1);
         appData.rotation.patternRound = (appData.rotation.patternRound || 1) + 1;
         recordExerciseCompletion('patterns');
@@ -1525,15 +1613,19 @@
     }
 
     // ---------------------------------------------------------
-    // 5c. EXERCISE 7: SUDOKU (Level 1: 5×5, Level 2: 10×10 with 2×5 boxes)
+    // 5c. EXERCISE 7: SUDOKU (Level 1: 5×5, Level 2: 10×10 with 2×5 boxes,
+    // Level 3: 15×15 with 3×5 boxes)
     // ---------------------------------------------------------
     const SUDOKU_LEVEL1_N = 5;
     const SUDOKU_LEVEL2_N = 10;
     const SUDOKU_LEVEL2_BOX_ROWS = 2;
     const SUDOKU_LEVEL2_BOX_COLS = 5;
+    const SUDOKU_LEVEL3_N = 15;
+    const SUDOKU_LEVEL3_BOX_ROWS = 3;
+    const SUDOKU_LEVEL3_BOX_COLS = 5;
     const SUDOKU_LEVEL1_BLANKS = 8;
     const SUDOKU_LEVEL2_BLANKS = 35;
-    const SUDOKU_UNLOCK_THRESHOLD = 3;
+    const SUDOKU_LEVEL3_BLANKS = 75;
 
     let sudokuState = {
       initialized: false,
@@ -1620,8 +1712,13 @@
       sudokuState.selectedRow = null;
       sudokuState.selectedCol = null;
 
-      const isLevel2 = appData.exerciseLevel.sudoku >= 2;
-      if (isLevel2) {
+      const sudokuLevel = appData.exerciseLevel.sudoku || 1;
+      if (sudokuLevel >= 3) {
+        sudokuState.gridSize = SUDOKU_LEVEL3_N;
+        sudokuState.boxRows = SUDOKU_LEVEL3_BOX_ROWS;
+        sudokuState.boxCols = SUDOKU_LEVEL3_BOX_COLS;
+        sudokuState.solution = generateBoxedSudokuGrid(SUDOKU_LEVEL3_N, SUDOKU_LEVEL3_BOX_ROWS, SUDOKU_LEVEL3_BOX_COLS);
+      } else if (sudokuLevel === 2) {
         sudokuState.gridSize = SUDOKU_LEVEL2_N;
         sudokuState.boxRows = SUDOKU_LEVEL2_BOX_ROWS;
         sudokuState.boxCols = SUDOKU_LEVEL2_BOX_COLS;
@@ -1638,7 +1735,7 @@
       sudokuState.given = Array.from({ length: n }, () => Array(n).fill(true));
 
       // Punch out a fixed number of random blank cells for the player to fill in
-      const blankCount = isLevel2 ? SUDOKU_LEVEL2_BLANKS : SUDOKU_LEVEL1_BLANKS;
+      const blankCount = sudokuLevel >= 3 ? SUDOKU_LEVEL3_BLANKS : (sudokuLevel === 2 ? SUDOKU_LEVEL2_BLANKS : SUDOKU_LEVEL1_BLANKS);
       const allCells = [];
       for (let r = 0; r < n; r++) {
         for (let c = 0; c < n; c++) allCells.push([r, c]);
@@ -1770,9 +1867,11 @@
         sudokuState.solved = true;
         appData.bestSudokuSolved = (appData.bestSudokuSolved || 0) + 1;
 
-        if (appData.exerciseLevel.sudoku < 2 && appData.bestSudokuSolved >= SUDOKU_UNLOCK_THRESHOLD) {
-          appData.exerciseLevel.sudoku = 2;
-          showLevelUpToast('🎉 Level 2 Unlocked — Sudoku! Now playing 10×10 puzzles.');
+        const sudokuLevel = appData.exerciseLevel.sudoku || 1;
+        if (sudokuLevel < MAX_EXERCISE_LEVEL && appData.bestSudokuSolved >= adaptiveLevelThreshold(sudokuLevel)) {
+          appData.exerciseLevel.sudoku = sudokuLevel + 1;
+          const gridLabel = appData.exerciseLevel.sudoku >= 3 ? '15×15' : '10×10';
+          showLevelUpToast(`🎉 Level ${appData.exerciseLevel.sudoku} Unlocked — Sudoku! Now playing ${gridLabel} puzzles.`);
         }
         saveData();
         const levelBadge = document.getElementById('sudoku-level-badge');
@@ -1919,6 +2018,30 @@
           { word: 'RELAXATION', hint: 'A state of being free from tension and worry.' },
           { word: 'CONVERSATION', hint: 'A friendly talk between two or more people.' },
         ]
+      },
+      {
+        name: 'Challenging Words C',
+        active: true,
+        level: 3,
+        words: [
+          { word: 'INDEPENDENCE', hint: 'Freedom from outside control, celebrated every August 15th.' },
+          { word: 'NEIGHBORHOOD', hint: 'The area and people living around your home.' },
+          { word: 'TEMPERATURE', hint: 'A measure of how hot or cold something is.' },
+          { word: 'RESPONSIBILITY', hint: 'A duty you are expected to take care of.' },
+          { word: 'GRANDDAUGHTER', hint: 'The daughter of your son or daughter.' },
+        ]
+      },
+      {
+        name: 'Challenging Words D',
+        active: true,
+        level: 3,
+        words: [
+          { word: 'UNDERSTANDING', hint: 'The ability to grasp what someone means or feels.' },
+          { word: 'ENVIRONMENT', hint: 'The natural world of land, air, and water around us.' },
+          { word: 'APPRECIATION', hint: 'A feeling of being thankful for someone or something.' },
+          { word: 'OPPORTUNITY', hint: 'A good chance to do something worthwhile.' },
+          { word: 'ENCYCLOPEDIA', hint: 'A large book or set of books full of facts on many subjects.' },
+        ]
       }
     ];
     let WORD_SETS = DEFAULT_WORD_SETS;
@@ -1986,7 +2109,7 @@
 
       container.innerHTML = WORD_SETS.map((set, idx) => {
         if (set.active === false) return '';
-        if (isItemLocked(set, appData.exerciseLevel.words)) return lockedContentCardHTML(idx, set.name);
+        if (isItemLocked(set, appData.exerciseLevel.words)) return lockedContentCardHTML(idx, set.name, set.level || 1);
         if (isWordSetDone(idx)) return completedLockedCardHTML(idx, set.name);
         const isCurrent = idx === currentSetIdx;
         const score = appData.wordSetScores[idx] || 0;
@@ -2044,8 +2167,8 @@
           fb.className = 'rounded-2xl p-4 border-2 max-w-md mx-auto bg-sageLight border-sage/40 text-navy';
           txt.textContent = `Wonderful! "${entry.word}" is correct! (+${pts} points ⭐)`;
 
-          const leveledUp = maybeUnlockLevel2('words', WORD_SETS, idx => !!appData.wordSetScores[idx]);
-          if (leveledUp) showLevelUpToast('🎉 Level 2 Unlocked — Word Association! New word sets added.');
+          const leveledUp = maybeUnlockNextLevel('words', WORD_SETS, idx => !!appData.wordSetScores[idx]);
+          if (leveledUp) showLevelUpToast(`🎉 Level ${appData.exerciseLevel.words} Unlocked — Word Association! New word sets added.`);
         } else {
           fb.className = 'rounded-2xl p-4 border-2 max-w-md mx-auto bg-sageLight border-sage/40 text-navy';
           txt.textContent = `You already solved "${entry.word}"! Tap "Next Word →" for a new one.`;
@@ -2681,6 +2804,479 @@
             answer: 1
           }
         ]
+      },
+      // ---- Level 1: everyday simple stories & well-known short fables ----
+      {
+        title: 'प्यासा कौआ (The Thirsty Crow)',
+        active: true,
+        level: 1,
+        text: 'एक गर्मी के दिन एक कौआ बहुत प्यासा था। उसे एक घड़ा दिखा, पर उसमें पानी बहुत नीचे था। कौए ने एक-एक करके कंकड़ घड़े में डालने शुरू किए। धीरे-धीरे पानी ऊपर आ गया और कौए ने अपनी प्यास बुझाई। इस कहानी से हमें सीख मिलती है कि बुद्धि से हर मुश्किल हल हो सकती है।',
+        questions: [
+          { q: 'कौआ प्यासा क्यों था?', options: ['वह बीमार था', 'गर्मी का दिन था', 'वह उड़ नहीं सकता था', 'उसे भूख लगी थी'], answer: 1 },
+          { q: 'कौए ने घड़े में क्या डाला?', options: ['पत्ते', 'कंकड़', 'पानी', 'मिट्टी'], answer: 1 },
+          { q: 'इस कहानी से क्या सीख मिलती है?', options: ['जल्दबाज़ी करनी चाहिए', 'बुद्धि से मुश्किल हल होती है', 'कभी पानी नहीं पीना चाहिए', 'अकेले नहीं रहना चाहिए'], answer: 1 }
+        ]
+      },
+      {
+        title: 'शेर और चूहा (The Lion and the Mouse)',
+        active: true,
+        level: 1,
+        text: 'एक बार एक छोटे चूहे ने गलती से सोते हुए शेर को जगा दिया। शेर ने उसे माफ़ करके छोड़ दिया। कुछ दिनों बाद शेर जाल में फंस गया। उसी चूहे ने अपने नुकीले दांतों से रस्सी काटकर शेर को आज़ाद कर दिया। इससे पता चलता है कि छोटा होना भी कमज़ोर होना नहीं है।',
+        questions: [
+          { q: 'चूहे ने गलती से किसे जगा दिया?', options: ['हाथी को', 'शेर को', 'बंदर को', 'भालू को'], answer: 1 },
+          { q: 'शेर जाल में क्यों फंसा?', options: ['वह दौड़ रहा था', 'शिकारियों के जाल में', 'वह सो रहा था', 'वह खेल रहा था'], answer: 1 },
+          { q: 'शेर को आज़ाद किसने किया?', options: ['एक पक्षी ने', 'उसी चूहे ने', 'एक हाथी ने', 'शिकारी ने खुद'], answer: 1 }
+        ]
+      },
+      {
+        title: 'खरगोश और कछुआ (The Hare and the Tortoise)',
+        active: true,
+        level: 1,
+        text: 'खरगोश और कछुआ के बीच एक दौड़ हुई। खरगोश बहुत तेज़ था, इसलिए उसने बीच रास्ते में आराम करने का सोचा और सो गया। कछुआ धीरे-धीरे पर बिना रुके चलता रहा। जब खरगोश की नींद खुली, तब तक कछुआ दौड़ जीत चुका था। इस कहानी से सीख मिलती है कि धैर्य और मेहनत से बड़ी जीत मिलती है।',
+        questions: [
+          { q: 'दौड़ के बीच में खरगोश ने क्या किया?', options: ['पानी पिया', 'आराम करके सो गया', 'वापस मुड़ गया', 'दौड़ना छोड़ दिया'], answer: 1 },
+          { q: 'कछुआ दौड़ में कैसे आगे निकला?', options: ['वह बहुत तेज़ था', 'बिना रुके धीरे-धीरे चलता रहा', 'उसने रास्ता छोटा किया', 'खरगोश ने उसकी मदद की'], answer: 1 },
+          { q: 'कहानी से क्या सीख मिलती है?', options: ['तेज़ दौड़ना ज़रूरी है', 'धैर्य और मेहनत से जीत मिलती है', 'सोना अच्छी आदत है', 'दौड़ में भाग नहीं लेना चाहिए'], answer: 1 }
+        ]
+      },
+      {
+        title: 'चींटी और टिड्डा (The Ant and the Grasshopper)',
+        active: true,
+        level: 1,
+        text: 'गर्मियों में एक चींटी पूरे दिन मेहनत करके अनाज इकट्ठा करती रहती थी। पास ही एक टिड्डा गाना गाता और खेलता रहता था। जब सर्दी आई, तो चींटी के पास खाने को भरपूर अनाज था। टिड्डे के पास कुछ नहीं था, इसलिए चींटी ने उसकी मदद की। इस कहानी से सीख मिलती है कि कड़ी मेहनत हमेशा काम आती है।',
+        questions: [
+          { q: 'चींटी गर्मियों में क्या करती रही?', options: ['सोती रही', 'अनाज इकट्ठा करती रही', 'गाना गाती रही', 'खेलती रही'], answer: 1 },
+          { q: 'टिड्डा गर्मियों में क्या करता रहा?', options: ['मेहनत करता रहा', 'गाता और खेलता रहा', 'सोता रहा', 'पढ़ता रहा'], answer: 1 },
+          { q: 'सर्दी में चींटी ने टिड्डे के साथ क्या किया?', options: ['उसे भगा दिया', 'उसकी मदद की', 'उसे डांटा', 'कुछ नहीं किया'], answer: 1 }
+        ]
+      },
+      {
+        title: 'होली का त्योहार (The Festival of Holi)',
+        active: true,
+        level: 1,
+        text: 'होली रंगों का त्योहार है, जो हर साल बसंत ऋतु में मनाया जाता है। इस दिन लोग एक-दूसरे को रंग और गुलाल लगाते हैं। घरों में गुझिया और ठंडाई बनाई जाती है। शाम को लोग नए कपड़े पहनकर रिश्तेदारों से मिलने जाते हैं। यह त्योहार प्रेम और भाईचारे का संदेश देता है।',
+        questions: [
+          { q: 'होली किस ऋतु में मनाई जाती है?', options: ['सर्दी', 'बसंत', 'वर्षा', 'पतझड़'], answer: 1 },
+          { q: 'होली के दिन लोग एक-दूसरे को क्या लगाते हैं?', options: ['मेहंदी', 'रंग और गुलाल', 'तेल', 'इत्र'], answer: 1 },
+          { q: 'घरों में होली पर कौन-सी मिठाई बनाई जाती है?', options: ['लड्डू', 'गुझिया', 'जलेबी', 'बर्फी'], answer: 1 }
+        ]
+      },
+      {
+        title: 'रक्षाबंधन (Raksha Bandhan)',
+        active: true,
+        level: 1,
+        text: 'रक्षाबंधन भाई-बहन के प्रेम का त्योहार है। इस दिन बहनें अपने भाई की कलाई पर राखी बांधती हैं। भाई अपनी बहन की हमेशा रक्षा करने का वादा करते हैं। बदले में भाई बहन को उपहार या मिठाई देते हैं। यह त्योहार हर साल सावन के महीने में मनाया जाता है।',
+        questions: [
+          { q: 'रक्षाबंधन किस रिश्ते का त्योहार है?', options: ['माँ-बेटे का', 'भाई-बहन का', 'पति-पत्नी का', 'दोस्तों का'], answer: 1 },
+          { q: 'बहनें भाई की कलाई पर क्या बांधती हैं?', options: ['घड़ी', 'राखी', 'कंगन', 'धागा मात्र'], answer: 1 },
+          { q: 'भाई बहन से क्या वादा करते हैं?', options: ['पैसे देने का', 'हमेशा रक्षा करने का', 'घर बनाने का', 'यात्रा करने का'], answer: 1 }
+        ]
+      },
+      {
+        title: 'गंगा नदी (The River Ganga)',
+        active: true,
+        level: 1,
+        text: 'गंगा भारत की सबसे पवित्र और लंबी नदी मानी जाती है। यह हिमालय से निकलकर कई राज्यों से होते हुए बंगाल की खाड़ी में मिलती है। किसान गंगा के पानी से अपने खेत सींचते हैं। कई शहर जैसे हरिद्वार, वाराणसी और इलाहाबाद गंगा के किनारे बसे हैं। लोग गंगा को माँ के समान पूजते हैं।',
+        questions: [
+          { q: 'गंगा नदी कहाँ से निकलती है?', options: ['समुद्र से', 'हिमालय से', 'रेगिस्तान से', 'झील से'], answer: 1 },
+          { q: 'गंगा अंत में कहाँ मिलती है?', options: ['अरब सागर में', 'बंगाल की खाड़ी में', 'हिंद महासागर में', 'कैस्पियन सागर में'], answer: 1 },
+          { q: 'किसान गंगा के पानी का उपयोग किसलिए करते हैं?', options: ['खेत सींचने के लिए', 'कपड़े रंगने के लिए', 'मकान बनाने के लिए', 'बिजली बनाने के लिए'], answer: 0 }
+        ]
+      },
+      {
+        title: 'हिमालय पर्वत (The Himalayan Mountains)',
+        active: true,
+        level: 1,
+        text: 'हिमालय संसार की सबसे ऊँची पर्वत श्रृंखला है। यह भारत के उत्तर में एक लंबी दीवार की तरह फैला हुआ है। हिमालय की सबसे ऊँची चोटी माउंट एवरेस्ट है। यहाँ से कई पवित्र नदियाँ, जैसे गंगा और यमुना, निकलती हैं। सर्दियों में हिमालय की चोटियाँ बर्फ से ढक जाती हैं।',
+        questions: [
+          { q: 'हिमालय भारत के किस दिशा में स्थित है?', options: ['दक्षिण में', 'उत्तर में', 'पूर्व में', 'पश्चिम में'], answer: 1 },
+          { q: 'संसार की सबसे ऊँची चोटी कौन-सी है?', options: ['कंचनजंगा', 'माउंट एवरेस्ट', 'नंदा देवी', 'K2'], answer: 1 },
+          { q: 'सर्दियों में हिमालय की चोटियाँ किससे ढक जाती हैं?', options: ['रेत से', 'बर्फ से', 'बादलों से', 'पत्तों से'], answer: 1 }
+        ]
+      },
+      {
+        title: 'बाल गणेश की कहानी (The Story of Baby Ganesha)',
+        active: true,
+        level: 1,
+        text: 'एक बार माता पार्वती ने स्नान करते समय गणेश जी को द्वार पर पहरा देने को कहा। भगवान शिव ने अंदर जाने की कोशिश की, पर बालक गणेश ने उन्हें रोक दिया। इस पर एक बड़ा विवाद हो गया। अंत में माता पार्वती ने गणेश जी को हाथी का सिर देकर फिर से जीवित किया। तभी से गणेश जी को प्रथम पूज्य देवता माना जाता है।',
+        questions: [
+          { q: 'पार्वती जी ने गणेश को क्या करने को कहा था?', options: ['खाना बनाने को', 'द्वार पर पहरा देने को', 'खेलने को', 'सोने को'], answer: 1 },
+          { q: 'गणेश जी ने किसे अंदर जाने से रोका?', options: ['एक सैनिक को', 'भगवान शिव को', 'एक अतिथि को', 'अपनी माँ को'], answer: 1 },
+          { q: 'गणेश जी को किस देवता के रूप में पूजा जाता है?', options: ['अंतिम पूज्य', 'प्रथम पूज्य देवता', 'युद्ध के देवता', 'वर्षा के देवता'], answer: 1 }
+        ]
+      },
+      {
+        title: 'ताजमहल (The Taj Mahal)',
+        active: true,
+        level: 1,
+        text: 'ताजमहल आगरा शहर में स्थित है और यह सफ़ेद संगमरमर से बना है। इसे मुग़ल बादशाह शाहजहाँ ने अपनी पत्नी मुमताज़ महल की याद में बनवाया था। इसे बनाने में लगभग बीस साल लगे थे। आज ताजमहल को दुनिया के सात अजूबों में गिना जाता है। हर साल लाखों पर्यटक इसे देखने आते हैं।',
+        questions: [
+          { q: 'ताजमहल किस शहर में स्थित है?', options: ['दिल्ली', 'आगरा', 'जयपुर', 'लखनऊ'], answer: 1 },
+          { q: 'ताजमहल किसने बनवाया था?', options: ['अकबर ने', 'शाहजहाँ ने', 'औरंगज़ेब ने', 'हुमायूँ ने'], answer: 1 },
+          { q: 'ताजमहल किसकी याद में बनवाया गया था?', options: ['बेटी की', 'मुमताज़ महल की', 'माँ की', 'बहन की'], answer: 1 }
+        ]
+      },
+      {
+        title: 'लालची कुत्ता (The Greedy Dog)',
+        active: true,
+        level: 1,
+        text: 'एक कुत्ते के पास एक हड्डी थी और वह उसे लेकर नदी के पुल से गुज़र रहा था। पानी में उसे अपनी ही परछाई दिखी, जिसे उसने दूसरा कुत्ता समझ लिया। लालच में उसने भौंका ताकि वह हड्डी भी छीन सके। मुँह खोलते ही उसकी असली हड्डी पानी में गिर गई। इस कहानी से सीख मिलती है कि लालच करना नुकसान पहुँचाता है।',
+        questions: [
+          { q: 'कुत्ते के मुँह में क्या थी?', options: ['रोटी', 'हड्डी', 'मछली', 'गेंद'], answer: 1 },
+          { q: 'पानी में कुत्ते ने क्या देखा?', options: ['मछली', 'अपनी परछाई', 'दूसरा जानवर', 'कुछ नहीं'], answer: 1 },
+          { q: 'कहानी से क्या सीख मिलती है?', options: ['तैरना सीखना चाहिए', 'लालच नुकसान पहुँचाता है', 'पुल पार नहीं करना चाहिए', 'हमेशा भौंकना चाहिए'], answer: 1 }
+        ]
+      },
+      {
+        title: 'छोटे कृष्ण और माखन (Little Krishna and the Butter)',
+        active: true,
+        level: 1,
+        text: 'बाल कृष्ण को माखन बहुत प्रिय था और वे अक्सर गोपियों के घर से माखन चुराकर खाते थे। माँ यशोदा उन्हें प्यार से डांटती, पर उनकी शरारतें कम न होतीं। एक बार उन्होंने अपने दोस्तों के साथ मटकी ऊँची लटकाकर रखा माखन भी निकाल लिया। उनकी इन मीठी शरारतों के कारण उन्हें "माखनचोर" भी कहा जाता है। आज भी यह कथा बड़े प्रेम से सुनाई जाती है।',
+        questions: [
+          { q: 'बाल कृष्ण को सबसे ज़्यादा क्या प्रिय था?', options: ['मिठाई', 'माखन', 'फल', 'दूध'], answer: 1 },
+          { q: 'माखन चुराने पर माँ यशोदा क्या करतीं?', options: ['मार देतीं', 'प्यार से डांटतीं', 'घर से निकाल देतीं', 'कुछ नहीं कहतीं'], answer: 1 },
+          { q: 'कृष्ण को किस नाम से भी पुकारा जाता है?', options: ['रंगचोर', 'माखनचोर', 'फूलचोर', 'दूधचोर'], answer: 1 }
+        ]
+      },
+      {
+        title: 'दशहरा का त्योहार (The Festival of Dussehra)',
+        active: true,
+        level: 1,
+        text: 'दशहरा बुराई पर अच्छाई की जीत का त्योहार है। इस दिन भगवान राम ने रावण का वध किया था। शाम को लोग रावण, मेघनाद और कुंभकर्ण के पुतले जलाते हैं। बच्चे और बड़े सभी मेले में खुशी से जाते हैं। इस दिन लोग एक-दूसरे को बधाई देते हैं।',
+        questions: [
+          { q: 'दशहरा किसकी जीत का प्रतीक है?', options: ['बुराई की जीत का', 'अच्छाई की जीत का', 'धन की जीत का', 'खेल की जीत का'], answer: 1 },
+          { q: 'दशहरे के दिन किसका वध हुआ था?', options: ['कंस का', 'रावण का', 'दुर्योधन का', 'हिरण्यकशिपु का'], answer: 1 },
+          { q: 'शाम को किसके पुतले जलाए जाते हैं?', options: ['राम और लक्ष्मण के', 'रावण, मेघनाद और कुंभकर्ण के', 'हनुमान के', 'कृष्ण के'], answer: 1 }
+        ]
+      },
+      // ---- Level 2: traditional folk tales & wit stories (moderate complexity) ----
+      {
+        title: 'अकबर-बीरबल: खीर में कंकड़ (Akbar-Birbal: The Pebble in the Kheer)',
+        active: true,
+        level: 2,
+        text: 'एक दिन बादशाह अकबर ने दरबारियों को परखने के लिए एक खीर बनवाई, जिसमें उन्होंने चुपके से एक कंकड़ मिला दिया। उन्होंने कहा कि जो भी खीर खाते समय शिकायत करेगा, उसे दंड मिलेगा। सभी दरबारी डर के मारे चुपचाप दांत संभालकर खीर खाते रहे। बीरबल ने भी कंकड़ महसूस किया, पर उसने चतुराई से अपने माथे पर ज़ोर से हाथ मारते हुए कहा कि उसे अचानक सिरदर्द हो गया है। इस तरह उसने बिना शिकायत किए ही अपनी बात बादशाह तक पहुँचा दी। अकबर उसकी बुद्धिमत्ता से बहुत प्रसन्न हुए।',
+        questions: [
+          { q: 'अकबर ने खीर में क्या मिलाया था?', options: ['नमक', 'एक कंकड़', 'मिर्च', 'नींबू'], answer: 1 },
+          { q: 'अकबर ने क्या चेतावनी दी थी?', options: ['खीर मत खाओ', 'शिकायत करने पर दंड मिलेगा', 'जल्दी खाओ', 'धीरे खाओ'], answer: 1 },
+          { q: 'बीरबल ने कंकड़ की बात कैसे बताई?', options: ['सीधे शिकायत करके', 'सिरदर्द का बहाना बनाकर', 'चुप रहकर', 'दरबार छोड़कर'], answer: 1 },
+          { q: 'दूसरे दरबारियों ने क्या किया?', options: ['शिकायत की', 'डर के मारे चुपचाप खाया', 'खीर फेंक दी', 'बादशाह से झगड़ा किया'], answer: 1 },
+          { q: 'कहानी के अंत में अकबर को कैसा लगा?', options: ['गुस्सा आया', 'बीरबल की बुद्धि पर प्रसन्न हुए', 'उदास हो गए', 'कुछ महसूस नहीं हुआ'], answer: 1 }
+        ]
+      },
+      {
+        title: 'तेनाली रामा की चतुराई (The Wit of Tenali Rama)',
+        active: true,
+        level: 2,
+        text: 'विजयनगर के राजा कृष्णदेव राय के दरबार में तेनाली रामा अपनी बुद्धि के लिए प्रसिद्ध थे। एक बार कुछ ईर्ष्यालु दरबारियों ने राजा से कहा कि तेनाली रामा केवल बातें बनाते हैं, काम के नहीं। राजा ने परीक्षा लेने के लिए तेनाली रामा को एक असंभव काम सौंपा। तेनाली रामा ने अपनी सूझ-बूझ से उस काम को इतनी चतुराई से हल किया कि पूरा दरबार दंग रह गया। राजा ने उन्हें फिर से अपना सबसे बुद्धिमान सलाहकार घोषित किया।',
+        questions: [
+          { q: 'तेनाली रामा किस राजा के दरबार में थे?', options: ['अकबर के', 'कृष्णदेव राय के', 'अशोक के', 'पृथ्वीराज के'], answer: 1 },
+          { q: 'दरबारियों ने तेनाली रामा के बारे में क्या कहा?', options: ['वे बहुत बुद्धिमान हैं', 'वे केवल बातें बनाते हैं', 'वे आलसी हैं', 'वे डरपोक हैं'], answer: 1 },
+          { q: 'राजा ने तेनाली रामा की परीक्षा कैसे ली?', options: ['एक प्रश्न पूछकर', 'एक असंभव काम देकर', 'धन देकर', 'उपहार देकर'], answer: 1 },
+          { q: 'तेनाली रामा ने काम कैसे हल किया?', options: ['किसी और से करवाकर', 'अपनी सूझ-बूझ से', 'मना करके', 'राजा से लड़कर'], answer: 1 },
+          { q: 'कहानी के अंत में राजा ने क्या घोषित किया?', options: ['उन्हें दंड दिया', 'उन्हें सबसे बुद्धिमान सलाहकार घोषित किया', 'उन्हें निकाल दिया', 'कुछ नहीं कहा'], answer: 1 }
+        ]
+      },
+      {
+        title: 'पंचतंत्र: बगुला और केकड़ा (Panchatantra: The Heron and the Crab)',
+        active: true,
+        level: 2,
+        text: 'एक तालाब में एक धूर्त बगुला रहता था, जिसने मछलियों से झूठ बोला कि तालाब जल्द सूख जाएगा और उन्हें दूसरी जगह पहुँचा देने का वादा किया। असल में वह हर मछली को ले जाकर अकेले में खा जाता था। एक बुद्धिमान केकड़े ने यह चाल भांप ली। जब बगुले ने उसे भी ले जाने की कोशिश की, तो केकड़े ने अपने पंजों से बगुले की गर्दन काट दी और वापस तालाब में लौट आया। इस कहानी से सीख मिलती है कि चालाकी हमेशा पकड़ी जाती है।',
+        questions: [
+          { q: 'बगुले ने मछलियों से क्या झूठ बोला?', options: ['वर्षा होने वाली है', 'तालाब सूख जाएगा', 'शिकारी आने वाले हैं', 'भोजन खत्म हो गया है'], answer: 1 },
+          { q: 'बगुला असल में क्या करता था?', options: ['मछलियों की मदद करता था', 'उन्हें चुपचाप खा जाता था', 'उन्हें नदी में छोड़ देता था', 'उनसे दोस्ती करता था'], answer: 1 },
+          { q: 'बगुले की चाल किसने पकड़ी?', options: ['एक मेंढक ने', 'एक केकड़े ने', 'एक कछुए ने', 'दूसरे बगुले ने'], answer: 1 },
+          { q: 'केकड़े ने बगुले को कैसे रोका?', options: ['भाग गया', 'गर्दन काट दी', 'चिल्लाकर सबको बुलाया', 'उसे समझाया'], answer: 1 },
+          { q: 'कहानी की सीख क्या है?', options: ['झूठ कभी पकड़ा नहीं जाता', 'चालाकी हमेशा पकड़ी जाती है', 'तालाब में नहीं रहना चाहिए', 'पक्षियों पर भरोसा करना चाहिए'], answer: 1 }
+        ]
+      },
+      {
+        title: 'पंचतंत्र: बंदर और मगरमच्छ (Panchatantra: The Monkey and the Crocodile)',
+        active: true,
+        level: 2,
+        text: 'एक बंदर नदी किनारे पेड़ पर रहता था और एक मगरमच्छ से उसकी गहरी दोस्ती हो गई। मगरमच्छ की पत्नी ने सुना कि बंदर का दिल बहुत मीठा होता है और उसने उसे खाने की ज़िद की। मगरमच्छ बंदर को पीठ पर बिठाकर नदी के बीच ले गया और सच बता दिया। चतुर बंदर ने कहा कि उसका दिल तो पेड़ पर ही रह गया है, इसलिए वापस चलना होगा। किनारे पहुँचते ही बंदर फुर्ती से पेड़ पर चढ़ गया और सुरक्षित बच निकला।',
+        questions: [
+          { q: 'बंदर की गहरी दोस्ती किससे थी?', options: ['एक हाथी से', 'एक मगरमच्छ से', 'एक सांप से', 'एक पक्षी से'], answer: 1 },
+          { q: 'मगरमच्छ की पत्नी क्या खाना चाहती थी?', options: ['बंदर का फल', 'बंदर का दिल', 'बंदर की पूंछ', 'बंदर के बाल'], answer: 1 },
+          { q: 'मगरमच्छ बंदर को कहाँ ले गया?', options: ['जंगल में', 'नदी के बीच', 'पहाड़ पर', 'गाँव में'], answer: 1 },
+          { q: 'बंदर ने बचने के लिए क्या बहाना बनाया?', options: ['उसे तैरना नहीं आता', 'उसका दिल पेड़ पर रह गया', 'उसे भूख लगी है', 'वह बीमार है'], answer: 1 },
+          { q: 'कहानी का अंत कैसे हुआ?', options: ['बंदर खा लिया गया', 'बंदर फुर्ती से पेड़ पर चढ़ गया', 'मगरमच्छ डूब गया', 'दोनों दोस्त बने रहे'], answer: 1 }
+        ]
+      },
+      {
+        title: 'एकलव्य की गुरुभक्ति (Ekalavya\'s Devotion to His Guru)',
+        active: true,
+        level: 2,
+        text: 'महाभारत की कथा में एकलव्य एक निषाद राजकुमार था, जो धनुर्विद्या सीखना चाहता था। गुरु द्रोणाचार्य ने उसे शिष्य बनाने से मना कर दिया, क्योंकि वे केवल राजकुमारों को सिखाते थे। निराश एकलव्य ने जंगल में द्रोणाचार्य की मिट्टी की मूर्ति बनाकर स्वयं अभ्यास किया और एक महान धनुर्धर बन गया। जब द्रोणाचार्य ने उससे गुरु-दक्षिणा में उसके अंगूठे की मांग की, तो एकलव्य ने बिना झिझक अपना अंगूठा काटकर दे दिया। इस त्याग के कारण एकलव्य को आज भी समर्पण और गुरुभक्ति का प्रतीक माना जाता है।',
+        questions: [
+          { q: 'एकलव्य कौन था?', options: ['एक राजा', 'एक निषाद राजकुमार', 'एक पुजारी', 'एक सैनिक'], answer: 1 },
+          { q: 'द्रोणाचार्य ने एकलव्य को शिष्य क्यों नहीं बनाया?', options: ['वह आलसी था', 'वे केवल राजकुमारों को सिखाते थे', 'वह बहुत दूर रहता था', 'उसकी उम्र कम थी'], answer: 1 },
+          { q: 'एकलव्य ने अभ्यास कैसे किया?', options: ['दूसरे गुरु से सीखकर', 'मिट्टी की मूर्ति बनाकर खुद अभ्यास करके', 'किताबें पढ़कर', 'बिल्कुल अभ्यास नहीं किया'], answer: 1 },
+          { q: 'गुरु-दक्षिणा में द्रोणाचार्य ने क्या मांगा?', options: ['धन', 'उसका अंगूठा', 'उसका धनुष', 'उसका घर'], answer: 1 },
+          { q: 'एकलव्य को किसका प्रतीक माना जाता है?', options: ['लालच का', 'समर्पण और गुरुभक्ति का', 'क्रोध का', 'आलस्य का'], answer: 1 }
+        ]
+      },
+      {
+        title: 'स्वामी विवेकानंद का जीवन (The Life of Swami Vivekananda)',
+        active: true,
+        level: 2,
+        text: 'स्वामी विवेकानंद का बचपन का नाम नरेंद्रनाथ दत्त था। वे अपने गुरु रामकृष्ण परमहंस से गहराई से प्रभावित थे। सन 1893 में उन्होंने अमेरिका के शिकागो शहर में हुए विश्व धर्म सम्मेलन में भारत और हिंदू धर्म का परिचय कराया। उनके भाषण की शुरुआत "मेरे अमेरिकी भाइयों और बहनों" शब्दों से हुई थी, जिसे सुनकर सभी श्रोता तालियाँ बजाने लगे। आज भी उनका जन्मदिन भारत में राष्ट्रीय युवा दिवस के रूप में मनाया जाता है।',
+        questions: [
+          { q: 'स्वामी विवेकानंद का बचपन का नाम क्या था?', options: ['मोहनदास', 'नरेंद्रनाथ दत्त', 'भगत सिंह', 'जवाहरलाल'], answer: 1 },
+          { q: 'उनके गुरु कौन थे?', options: ['महात्मा गांधी', 'रामकृष्ण परमहंस', 'तुलसीदास', 'कबीर'], answer: 1 },
+          { q: '1893 में उन्होंने कहाँ भाषण दिया था?', options: ['लंदन में', 'शिकागो में', 'पेरिस में', 'दिल्ली में'], answer: 1 },
+          { q: 'उनके भाषण की शुरुआत किन शब्दों से हुई?', options: ['नमस्ते भारत', 'मेरे अमेरिकी भाइयों और बहनों', 'शुभ संध्या', 'जय हिंद'], answer: 1 },
+          { q: 'उनका जन्मदिन भारत में किस रूप में मनाया जाता है?', options: ['गणतंत्र दिवस', 'राष्ट्रीय युवा दिवस', 'शिक्षक दिवस', 'स्वतंत्रता दिवस'], answer: 1 }
+        ]
+      },
+      {
+        title: 'महात्मा गांधी का बचपन (The Childhood of Mahatma Gandhi)',
+        active: true,
+        level: 2,
+        text: 'महात्मा गांधी का जन्म गुजरात के पोरबंदर शहर में हुआ था। बचपन में वे बहुत शर्मीले स्वभाव के थे और सच बोलने में विश्वास रखते थे। एक बार बचपन में उन्होंने एक छोटी सी गलती की भूल की और अपने पिता को पत्र लिखकर सच-सच बता दिया। उनके पिता ने उन्हें डांटने के बजाय माफ कर दिया, जिससे गांधी जी को सच्चाई की ताकत का एहसास हुआ। यही सच्चाई और अहिंसा आगे चलकर उनके पूरे जीवन का आधार बनी।',
+        questions: [
+          { q: 'महात्मा गांधी का जन्म कहाँ हुआ था?', options: ['अहमदाबाद में', 'पोरबंदर में', 'दिल्ली में', 'मुंबई में'], answer: 1 },
+          { q: 'बचपन में गांधी जी का स्वभाव कैसा था?', options: ['बहुत शरारती', 'बहुत शर्मीला', 'बहुत गुस्सैल', 'बहुत बातूनी'], answer: 1 },
+          { q: 'गांधी जी ने अपनी गलती के बारे में क्या किया?', options: ['छुपा लिया', 'पिता को पत्र लिखकर बताया', 'दोस्तों को बताया', 'भूल गए'], answer: 1 },
+          { q: 'पिता ने उनकी सच्चाई पर क्या किया?', options: ['उन्हें कड़ी सज़ा दी', 'उन्हें माफ कर दिया', 'कुछ नहीं कहा', 'उन्हें घर से निकाल दिया'], answer: 1 },
+          { q: 'गांधी जी के पूरे जीवन का आधार क्या बना?', options: ['धन और शक्ति', 'सच्चाई और अहिंसा', 'क्रोध और बल', 'भय और चिंता'], answer: 1 }
+        ]
+      },
+      {
+        title: 'चंद्रशेखर आज़ाद की वीरता (The Bravery of Chandrashekhar Azad)',
+        active: true,
+        level: 2,
+        text: 'चंद्रशेखर आज़ाद भारत के एक निडर स्वतंत्रता सेनानी थे। एक बार अंग्रेज़ों ने उन्हें पकड़कर अदालत में पेश किया और उनका नाम पूछा। उन्होंने गर्व से अपना नाम "आज़ाद", पिता का नाम "स्वतंत्रता" और पता "जेल" बताया। वे आजीवन अंग्रेज़ों के हाथ न आने की कसम खा चुके थे। सन 1931 में इलाहाबाद के अल्फ्रेड पार्क में घिर जाने पर उन्होंने स्वयं को अपनी ही गोली से वीरगति दी, पर अंग्रेज़ों के हाथ कभी नहीं आए।',
+        questions: [
+          { q: 'अदालत में चंद्रशेखर आज़ाद ने अपना नाम क्या बताया?', options: ['चंद्रशेखर', 'आज़ाद', 'सीताराम', 'कुछ नहीं बताया'], answer: 1 },
+          { q: 'उन्होंने अपने पिता का नाम क्या बताया?', options: ['भारत', 'स्वतंत्रता', 'गुलामी', 'इंग्लैंड'], answer: 1 },
+          { q: 'उन्होंने अपना पता क्या बताया?', options: ['दिल्ली', 'जेल', 'लंदन', 'घर'], answer: 1 },
+          { q: 'उन्होंने कौन-सी कसम खाई थी?', options: ['कभी हथियार न उठाने की', 'आजीवन अंग्रेज़ों के हाथ न आने की', 'देश छोड़ने की', 'चुप रहने की'], answer: 1 },
+          { q: 'अल्फ्रेड पार्क की घटना किस वर्ष हुई थी?', options: ['1920', '1931', '1947', '1942'], answer: 1 }
+        ]
+      },
+      {
+        title: 'रानी लक्ष्मीबाई की कहानी (The Story of Rani Lakshmibai)',
+        active: true,
+        level: 2,
+        text: 'रानी लक्ष्मीबाई झांसी की वीर रानी थीं, जिन्होंने 1857 के स्वतंत्रता संग्राम में अंग्रेज़ों का डटकर सामना किया। जब अंग्रेज़ों ने झांसी पर कब्जा करने की कोशिश की, तो उन्होंने अपने छोटे बेटे को पीठ पर बांधकर घोड़े पर सवार होकर युद्ध किया। उनकी वीरता और साहस देखकर दुश्मन भी चकित रह गए। उन्होंने अंतिम सांस तक अपनी मातृभूमि की रक्षा की। आज भी उन्हें भारतीय इतिहास की सबसे वीर और प्रेरणादायक महिलाओं में गिना जाता है।',
+        questions: [
+          { q: 'रानी लक्ष्मीबाई किस रियासत की रानी थीं?', options: ['जयपुर की', 'झांसी की', 'उदयपुर की', 'ग्वालियर की'], answer: 1 },
+          { q: 'वे किस वर्ष के संग्राम में लड़ीं?', options: ['1857', '1942', '1919', '1930'], answer: 0 },
+          { q: 'युद्ध के समय उन्होंने अपने बेटे को कहाँ बांधा था?', options: ['हाथ में', 'पीठ पर', 'घोड़े के आगे', 'घर में छोड़ दिया'], answer: 1 },
+          { q: 'उनकी वीरता देखकर दुश्मनों को कैसा लगा?', options: ['खुशी हुई', 'चकित रह गए', 'कुछ महसूस नहीं हुआ', 'उदासीन रहे'], answer: 1 },
+          { q: 'आज उन्हें किस रूप में याद किया जाता है?', options: ['एक साधारण रानी के रूप में', 'सबसे वीर और प्रेरणादायक महिलाओं में', 'एक कवयित्री के रूप में', 'एक व्यापारी के रूप में'], answer: 1 }
+        ]
+      },
+      // ---- Level 3: deeper history, classical poets & longer legends ----
+      {
+        title: 'महाराणा प्रताप और चेतक (Maharana Pratap and His Horse Chetak)',
+        active: true,
+        level: 3,
+        text: 'मेवाड़ के वीर योद्धा महाराणा प्रताप ने कभी मुग़ल सम्राट अकबर की अधीनता स्वीकार नहीं की। हल्दीघाटी के ऐतिहासिक युद्ध में उनका घोड़ा चेतक उनके साथ कंधे से कंधा मिलाकर लड़ा। युद्ध के दौरान गहरे घायल होने के बावजूद चेतक ने एक बड़ी नदी को छलांग लगाकर पार किया और अपने स्वामी की जान बचाई। नदी पार करते ही चेतक ने अंतिम सांस ली। महाराणा प्रताप और चेतक की यह स्वामिभक्ति आज भी राजस्थान की लोककथाओं में बड़े गर्व से सुनाई जाती है।',
+        questions: [
+          { q: 'महाराणा प्रताप किस रियासत के योद्धा थे?', options: ['जयपुर', 'मेवाड़', 'मारवाड़', 'बीकानेर'], answer: 1 },
+          { q: 'उन्होंने किसकी अधीनता स्वीकार नहीं की?', options: ['अंग्रेज़ों की', 'अकबर की', 'पुर्तगालियों की', 'राजपूतों की'], answer: 1 },
+          { q: 'कौन-सा युद्ध इस कहानी में बताया गया है?', options: ['पानीपत का युद्ध', 'हल्दीघाटी का युद्ध', 'प्लासी का युद्ध', 'तराइन का युद्ध'], answer: 1 },
+          { q: 'चेतक ने अपने स्वामी की जान कैसे बचाई?', options: ['दुश्मन को डराकर', 'नदी को छलांग लगाकर पार करके', 'छुपकर', 'मदद बुलाकर'], answer: 1 },
+          { q: 'नदी पार करने के बाद चेतक का क्या हुआ?', options: ['वह ठीक हो गया', 'उसने अंतिम सांस ली', 'वह भाग गया', 'कुछ नहीं हुआ'], answer: 1 },
+          { q: 'यह कहानी किसकी स्वामिभक्ति दर्शाती है?', options: ['एक सैनिक की', 'घोड़े चेतक की', 'एक मंत्री की', 'एक पुजारी की'], answer: 1 }
+        ]
+      },
+      {
+        title: 'चाणक्य और चंद्रगुप्त (Chanakya and Chandragupta)',
+        active: true,
+        level: 3,
+        text: 'आचार्य चाणक्य एक महान विद्वान और कूटनीतिज्ञ थे, जिन्होंने तक्षशिला में शिक्षा पाई थी। जब नंद वंश के राजा ने उनका अपमान किया, तो चाणक्य ने प्रण लिया कि वे नंद वंश को सत्ता से हटाकर रहेंगे। उन्होंने चंद्रगुप्त नामक एक प्रतिभाशाली युवक को खोजा और उसे राजनीति व युद्ध-कला की शिक्षा दी। अपनी बुद्धि और चंद्रगुप्त के साहस के मेल से उन्होंने नंद वंश को हराकर मौर्य साम्राज्य की स्थापना की। चाणक्य की लिखी "अर्थशास्त्र" नामक पुस्तक आज भी राजनीति और प्रशासन पर एक महत्वपूर्ण ग्रंथ मानी जाती है।',
+        questions: [
+          { q: 'चाणक्य ने शिक्षा कहाँ प्राप्त की थी?', options: ['नालंदा में', 'तक्षशिला में', 'उज्जैन में', 'वाराणसी में'], answer: 1 },
+          { q: 'चाणक्य ने किस वंश को सत्ता से हटाने का प्रण लिया?', options: ['मौर्य वंश', 'नंद वंश', 'गुप्त वंश', 'मुग़ल वंश'], answer: 1 },
+          { q: 'चाणक्य ने किस युवक को खोजा था?', options: ['अशोक को', 'चंद्रगुप्त को', 'बिंदुसार को', 'हर्षवर्धन को'], answer: 1 },
+          { q: 'चाणक्य और चंद्रगुप्त ने मिलकर किस साम्राज्य की स्थापना की?', options: ['गुप्त साम्राज्य', 'मौर्य साम्राज्य', 'मुग़ल साम्राज्य', 'चोल साम्राज्य'], answer: 1 },
+          { q: 'चाणक्य द्वारा लिखी गई पुस्तक का नाम क्या है?', options: ['रामायण', 'अर्थशास्त्र', 'महाभारत', 'पंचतंत्र'], answer: 1 },
+          { q: 'यह पुस्तक आज किस विषय का महत्वपूर्ण ग्रंथ मानी जाती है?', options: ['खगोल विज्ञान का', 'राजनीति और प्रशासन का', 'चिकित्सा का', 'संगीत का'], answer: 1 }
+        ]
+      },
+      {
+        title: 'भगत सिंह की देशभक्ति (The Patriotism of Bhagat Singh)',
+        active: true,
+        level: 3,
+        text: 'भगत सिंह एक युवा क्रांतिकारी थे, जिन्होंने बहुत कम उम्र में ही भारत की आज़ादी के लिए अपना जीवन समर्पित कर दिया था। लाला लाजपत राय की मृत्यु का बदला लेने के लिए उन्होंने अपने साथियों के साथ मिलकर एक अंग्रेज़ अधिकारी को दंड देने की योजना बनाई। इसके बाद उन्होंने और बटुकेश्वर दत्त ने केंद्रीय विधानसभा में बिना किसी को नुकसान पहुँचाए प्रतीकात्मक बम फेंका और "इंकलाब ज़िंदाबाद" के नारे लगाते हुए गिरफ्तारी दी। मुकदमे के दौरान भी उन्होंने निडरता से अपने विचार रखे। 23 मार्च 1931 को बहुत कम उम्र में उन्हें फांसी दे दी गई, पर उनका बलिदान आज भी लाखों युवाओं को देशभक्ति की प्रेरणा देता है।',
+        questions: [
+          { q: 'भगत सिंह ने किसकी मृत्यु का बदला लेने की ठानी?', options: ['महात्मा गांधी की', 'लाला लाजपत राय की', 'सुभाष चंद्र बोस की', 'चंद्रशेखर आज़ाद की'], answer: 1 },
+          { q: 'उन्होंने बम कहाँ फेंका था?', options: ['रेलवे स्टेशन पर', 'केंद्रीय विधानसभा में', 'एक मंदिर में', 'एक बाज़ार में'], answer: 1 },
+          { q: 'बम फेंकते समय उन्होंने कौन-सा नारा लगाया?', options: ['वंदे मातरम्', 'इंकलाब ज़िंदाबाद', 'जय हिंद', 'सत्यमेव जयते'], answer: 1 },
+          { q: 'उनके साथ और किसने बम फेंका था?', options: ['चंद्रशेखर आज़ाद ने', 'बटुकेश्वर दत्त ने', 'सुखदेव ने', 'राजगुरु ने'], answer: 1 },
+          { q: 'भगत सिंह को फांसी कब दी गई?', options: ['23 मार्च 1931', '15 अगस्त 1947', '26 जनवरी 1950', '2 अक्टूबर 1942'], answer: 0 },
+          { q: 'उनका बलिदान आज क्या देता है?', options: ['डर', 'देशभक्ति की प्रेरणा', 'उदासीनता', 'कुछ नहीं'], answer: 1 }
+        ]
+      },
+      {
+        title: 'सम्राट अशोक का हृदय परिवर्तन (Emperor Ashoka\'s Transformation)',
+        active: true,
+        level: 3,
+        text: 'सम्राट अशोक मौर्य साम्राज्य के सबसे शक्तिशाली और महत्वाकांक्षी राजा थे। अपने साम्राज्य के विस्तार के लिए उन्होंने कलिंग राज्य पर आक्रमण किया, जिसमें भारी रक्तपात और जनहानि हुई। युद्ध के बाद जब अशोक ने मैदान में बिखरी हुई लाशें और घायल लोगों की चीत्कार देखी, तो उनका हृदय गहरे पश्चाताप से भर गया। इसी घटना के बाद उन्होंने हिंसा का मार्ग त्यागकर बौद्ध धर्म अपनाया और अहिंसा, करुणा व धम्म का प्रचार करने लगे। उन्होंने जगह-जगह शिलालेख व स्तंभ बनवाए, जिन पर अच्छे आचरण की शिक्षाएँ खुदी हुई थीं।',
+        questions: [
+          { q: 'सम्राट अशोक किस साम्राज्य के राजा थे?', options: ['गुप्त साम्राज्य', 'मौर्य साम्राज्य', 'चोल साम्राज्य', 'मुग़ल साम्राज्य'], answer: 1 },
+          { q: 'अशोक ने किस राज्य पर आक्रमण किया था?', options: ['मगध पर', 'कलिंग पर', 'अवंती पर', 'गांधार पर'], answer: 1 },
+          { q: 'युद्ध के बाद अशोक के मन में क्या भाव जागा?', options: ['गर्व', 'गहरा पश्चाताप', 'खुशी', 'उदासीनता'], answer: 1 },
+          { q: 'पश्चाताप के बाद अशोक ने कौन-सा धर्म अपनाया?', options: ['जैन धर्म', 'बौद्ध धर्म', 'सिख धर्म', 'ईसाई धर्म'], answer: 1 },
+          { q: 'अशोक ने किसका प्रचार करना शुरू किया?', options: ['युद्ध और विजय का', 'अहिंसा, करुणा व धम्म का', 'धन संग्रह का', 'विस्तार नीति का'], answer: 1 },
+          { q: 'अशोक ने शिक्षाओं को कहाँ खुदवाया?', options: ['केवल किताबों में', 'शिलालेखों और स्तंभों पर', 'मंदिरों की घंटियों पर', 'सिक्कों पर'], answer: 1 }
+        ]
+      },
+      {
+        title: 'रहीम के दोहे (The Couplets of Rahim)',
+        active: true,
+        level: 3,
+        text: 'अब्दुर रहीम खानखाना, जिन्हें रहीम के नाम से जाना जाता है, मुग़ल काल के एक महान कवि और सेनापति थे। उनके दोहे सरल भाषा में गहरी जीवन-शिक्षाएँ देते हैं। उनका प्रसिद्ध दोहा है: "रहिमन धागा प्रेम का, मत तोड़ो चटकाय। टूटे से फिर ना जुड़े, जुड़े गाँठ परि जाय॥" इस दोहे में वे कहते हैं कि प्रेम का रिश्ता बहुत नाज़ुक होता है और एक बार टूटने पर फिर से वैसा नहीं जुड़ पाता। रहीम के दोहे आज भी स्कूलों में पढ़ाए जाते हैं और जीवन में विनम्रता व संबंधों के महत्व की सीख देते हैं।',
+        questions: [
+          { q: 'रहीम का पूरा नाम क्या था?', options: ['अब्दुर रहीम खानखाना', 'रहीम चिश्ती', 'रहीम बेग', 'रहीमुद्दीन'], answer: 0 },
+          { q: 'रहीम किस काल के कवि थे?', options: ['गुप्त काल', 'मुग़ल काल', 'मौर्य काल', 'ब्रिटिश काल'], answer: 1 },
+          { q: 'रहीम के दोहे किस भाषा में लिखे गए हैं?', options: ['कठिन संस्कृत में', 'सरल भाषा में', 'अंग्रेज़ी में', 'फ़ारसी में'], answer: 1 },
+          { q: 'प्रसिद्ध दोहे में रहीम किस चीज़ की तुलना धागे से करते हैं?', options: ['धन से', 'प्रेम के रिश्ते से', 'समय से', 'स्वास्थ्य से'], answer: 1 },
+          { q: 'दोहे के अनुसार टूटा हुआ धागा फिर से जुड़ने पर क्या रह जाता है?', options: ['कुछ नहीं', 'एक गाँठ', 'रंग बदल जाता है', 'वह मज़बूत हो जाता है'], answer: 1 },
+          { q: 'रहीम के दोहे आज भी कहाँ पढ़ाए जाते हैं?', options: ['केवल मंदिरों में', 'स्कूलों में', 'अदालतों में', 'कहीं नहीं'], answer: 1 }
+        ]
+      },
+      {
+        title: 'कबीर का जीवन परिचय (The Life of Kabir)',
+        active: true,
+        level: 3,
+        text: 'संत कबीर पंद्रहवीं शताब्दी के एक महान समाज सुधारक और कवि थे, जिनका पालन-पोषण काशी में एक जुलाहा परिवार में हुआ था। वे न तो पूरी तरह हिंदू कर्मकांड को मानते थे और न ही मुस्लिम रूढ़ियों को, बल्कि दोनों धर्मों की बाहरी दिखावे और पाखंड की कड़ी आलोचना करते थे। उनकी रचनाएँ दोहों और भजनों के रूप में "साखी" और "बीजक" जैसे ग्रंथों में संकलित हैं। कबीर मानते थे कि सच्चा ईश्वर मंदिर या मस्जिद में नहीं, बल्कि हर मनुष्य के हृदय में बसता है। उनकी सरल भाषा और गहरे विचारों के कारण उनकी वाणी आज भी समाज में समानता और भाईचारे का संदेश देती है।',
+        questions: [
+          { q: 'संत कबीर किस शताब्दी में हुए थे?', options: ['बारहवीं', 'पंद्रहवीं', 'अठारहवीं', 'बीसवीं'], answer: 1 },
+          { q: 'कबीर का पालन-पोषण किस परिवार में हुआ?', options: ['राजपरिवार में', 'जुलाहा परिवार में', 'व्यापारी परिवार में', 'पुजारी परिवार में'], answer: 1 },
+          { q: 'कबीर किस चीज़ की कड़ी आलोचना करते थे?', options: ['शिक्षा की', 'धार्मिक पाखंड और दिखावे की', 'खेती की', 'व्यापार की'], answer: 1 },
+          { q: 'कबीर की रचनाएँ किन ग्रंथों में संकलित हैं?', options: ['रामायण और महाभारत', 'साखी और बीजक', 'वेद और पुराण', 'गीता और उपनिषद'], answer: 1 },
+          { q: 'कबीर के अनुसार सच्चा ईश्वर कहाँ बसता है?', options: ['केवल मंदिर में', 'केवल मस्जिद में', 'हर मनुष्य के हृदय में', 'आसमान में'], answer: 2 },
+          { q: 'कबीर की वाणी आज भी क्या संदेश देती है?', options: ['भेदभाव का', 'समानता और भाईचारे का', 'युद्ध का', 'धन संचय का'], answer: 1 }
+        ]
+      },
+      {
+        title: 'पृथ्वीराज चौहान और शब्दभेदी बाण (Prithviraj Chauhan and the Sound-Piercing Arrow)',
+        active: true,
+        level: 3,
+        text: 'पृथ्वीराज चौहान दिल्ली और अजमेर के एक वीर और कुशल धनुर्धर राजा थे। किंवदंती के अनुसार, मोहम्मद गोरी से युद्ध में हारने के बाद उन्हें बंदी बनाकर अंधा कर दिया गया और गजनी ले जाया गया। वहाँ उनकी धनुर्विद्या की परीक्षा लेने के लिए गोरी ने उन्हें केवल आवाज़ सुनकर निशाना लगाने की चुनौती दी। पृथ्वीराज के साथी कवि चंदबरदाई ने एक दोहे के माध्यम से गोरी की सिंहासन पर बैठने की दिशा का संकेत दिया। अंधे होते हुए भी पृथ्वीराज ने केवल आवाज़ के सहारे सटीक निशाना साधकर गोरी का वध कर दिया। यह कथा आज भी वीरता और मित्रता की एक प्रेरक लोककथा के रूप में सुनाई जाती है।',
+        questions: [
+          { q: 'पृथ्वीराज चौहान किन शहरों के राजा थे?', options: ['आगरा और लखनऊ', 'दिल्ली और अजमेर', 'जयपुर और उदयपुर', 'कन्नौज और पाटलिपुत्र'], answer: 1 },
+          { q: 'युद्ध में हराने के बाद पृथ्वीराज को क्या किया गया?', options: ['राजा बना दिया गया', 'बंदी बनाकर अंधा कर दिया गया', 'छोड़ दिया गया', 'सम्मानित किया गया'], answer: 1 },
+          { q: 'गोरी ने पृथ्वीराज को कौन-सी चुनौती दी?', options: ['दौड़ने की', 'केवल आवाज़ सुनकर निशाना लगाने की', 'तलवार चलाने की', 'कविता लिखने की'], answer: 1 },
+          { q: 'पृथ्वीराज के साथी कवि का नाम क्या था?', options: ['तुलसीदास', 'चंदबरदाई', 'कबीर', 'रहीम'], answer: 1 },
+          { q: 'चंदबरदाई ने गोरी की स्थिति का संकेत कैसे दिया?', options: ['इशारे से', 'एक दोहे के माध्यम से', 'चिल्लाकर', 'पत्र लिखकर'], answer: 1 },
+          { q: 'कहानी का अंत कैसे हुआ?', options: ['पृथ्वीराज हार गए', 'पृथ्वीराज ने गोरी का वध कर दिया', 'दोनों मित्र बन गए', 'कुछ नहीं हुआ'], answer: 1 }
+        ]
+      },
+      {
+        title: 'सरदार पटेल और भारत का एकीकरण (Sardar Patel and the Unification of India)',
+        active: true,
+        level: 3,
+        text: 'सरदार वल्लभभाई पटेल को भारत का "लौह पुरुष" कहा जाता है। आज़ादी के समय भारत में पाँच सौ से भी अधिक छोटी-बड़ी रियासतें थीं, जिनमें से हर एक का अपना अलग राजा और प्रशासन था। सरदार पटेल ने अपनी असाधारण कूटनीति, धैर्य और दृढ़ता से इन सभी रियासतों को बातचीत और समझौतों के माध्यम से एक साथ जोड़कर एकीकृत भारत बनाया। जूनागढ़ और हैदराबाद जैसी कुछ जिद्दी रियासतों को मनाने में उन्हें विशेष प्रयास करने पड़े। उनके इसी अथक प्रयास के कारण आज भारत एक सशक्त और संगठित राष्ट्र के रूप में खड़ा है।',
+        questions: [
+          { q: 'सरदार पटेल को किस उपाधि से जाना जाता है?', options: ['राष्ट्रपिता', 'लौह पुरुष', 'नेताजी', 'पंडितजी'], answer: 1 },
+          { q: 'आज़ादी के समय भारत में कितनी रियासतें थीं?', options: ['लगभग पचास', 'पाँच सौ से अधिक', 'केवल दस', 'सौ से कम'], answer: 1 },
+          { q: 'सरदार पटेल ने रियासतों को कैसे जोड़ा?', options: ['युद्ध करके', 'बातचीत और समझौतों से', 'धमकी देकर', 'पैसे बाँटकर'], answer: 1 },
+          { q: 'किन रियासतों को मनाने में विशेष प्रयास करने पड़े?', options: ['जयपुर और उदयपुर', 'जूनागढ़ और हैदराबाद', 'ग्वालियर और इंदौर', 'पटियाला और कपूरथला'], answer: 1 },
+          { q: 'सरदार पटेल के प्रयासों का क्या परिणाम हुआ?', options: ['भारत बँट गया', 'भारत एक सशक्त राष्ट्र बना', 'कोई परिणाम नहीं हुआ', 'रियासतें अलग रहीं'], answer: 1 },
+          { q: 'इस कहानी में किस गुण पर सबसे अधिक ज़ोर दिया गया है?', options: ['क्रोध पर', 'कूटनीति, धैर्य और दृढ़ता पर', 'धन संग्रह पर', 'युद्ध-कला पर'], answer: 1 }
+        ]
+      },
+      {
+        title: 'पंचतंत्र: शेर और चतुर खरगोश (Panchatantra: The Lion and the Clever Rabbit)',
+        active: true,
+        level: 3,
+        text: 'एक घने जंगल में एक क्रूर शेर रहता था, जो बिना वजह बहुत सारे जानवरों का शिकार कर देता था। डर के मारे सब जानवरों ने मिलकर उससे प्रार्थना की कि वे रोज़ बारी-बारी से एक जानवर उसके पास भेज देंगे, बशर्ते वह बाकी सबको शांति से रहने दे। शेर मान गया। एक दिन एक चतुर खरगोश की बारी आई। खरगोश जानबूझकर देर से पहुँचा और शेर को बताया कि रास्ते में एक और शेर ने उसे रोका था। क्रोधित शेर खरगोश के साथ उस "दूसरे शेर" को देखने एक कुएँ पर गया। खरगोश ने कुएँ में शेर की अपनी ही परछाई दिखाकर कहा कि यही वह दूसरा शेर है। क्रोध में शेर ने कुएँ में छलांग लगा दी और डूबकर मर गया, जिससे पूरा जंगल सुरक्षित हो गया।',
+        questions: [
+          { q: 'जंगल में रहने वाला शेर कैसा था?', options: ['दयालु', 'क्रूर', 'डरपोक', 'बीमार'], answer: 1 },
+          { q: 'जानवरों ने शेर से क्या समझौता किया?', options: ['उसे जंगल से निकालने का', 'रोज़ बारी-बारी से एक जानवर भेजने का', 'उससे लड़ने का', 'भाग जाने का'], answer: 1 },
+          { q: 'खरगोश शेर के पास देर से क्यों पहुँचा?', options: ['वह रास्ता भूल गया था', 'जानबूझकर, एक योजना के तहत', 'वह सो गया था', 'वह डर गया था'], answer: 1 },
+          { q: 'खरगोश ने शेर को कुएँ में क्या दिखाया?', options: ['एक मछली', 'शेर की अपनी ही परछाई', 'सोने का खजाना', 'पानी'], answer: 1 },
+          { q: 'कुएँ में छलांग लगाने के बाद शेर का क्या हुआ?', options: ['वह बच निकला', 'वह डूबकर मर गया', 'वह जंगल छोड़कर चला गया', 'वह मित्र बन गया'], answer: 1 },
+          { q: 'इस कहानी से क्या सीख मिलती है?', options: ['ताकत से सब जीता जा सकता है', 'बुद्धि बल से भी बड़ी होती है', 'कुएँ के पास नहीं जाना चाहिए', 'शेर से दोस्ती करनी चाहिए'], answer: 1 }
+        ]
+      },
+      {
+        title: 'लोमड़ी और खट्टे अंगूर (The Fox and the Sour Grapes)',
+        active: true,
+        level: 1,
+        text: 'एक भूखी लोमड़ी ने एक बगीचे में ऊँची बेल पर लटके रसीले अंगूर देखे। उसने कई बार उछल-उछलकर अंगूर तोड़ने की कोशिश की, पर वह हर बार असफल रही। थककर उसने कहा कि ये अंगूर तो वैसे भी खट्टे होंगे, और वहाँ से चली गई। इस कहानी से सीख मिलती है कि जब हम कोई चीज़ नहीं पा सकते, तो उसे बुरा बताना आसान तरीका होता है।',
+        questions: [
+          { q: 'लोमड़ी ने बेल पर क्या देखा?', options: ['फूल', 'रसीले अंगूर', 'पत्ते', 'पक्षी'], answer: 1 },
+          { q: 'लोमड़ी अंगूर क्यों नहीं तोड़ पाई?', options: ['अंगूर बहुत ऊँचे थे', 'वह थकी नहीं थी', 'उसे अंगूर पसंद नहीं थे', 'किसी ने रोक दिया'], answer: 0 },
+          { q: 'आखिर में लोमड़ी ने क्या कहा?', options: ['अंगूर मीठे होंगे', 'अंगूर खट्टे होंगे', 'वह फिर कोशिश करेगी', 'वह मदद मांगेगी'], answer: 1 }
+        ]
+      },
+      {
+        title: 'कौआ और लोमड़ी (The Crow and the Fox)',
+        active: true,
+        level: 1,
+        text: 'एक कौए को कहीं से एक रोटी का टुकड़ा मिला, जिसे लेकर वह पेड़ की डाल पर बैठ गया। एक लोमड़ी की नज़र उस पर पड़ी और उसके मुँह में पानी आ गया। लोमड़ी ने कौए की बहुत तारीफ़ की और कहा कि उसकी आवाज़ भी बहुत मीठी होगी। खुश होकर कौए ने जैसे ही गाने के लिए मुँह खोला, रोटी नीचे गिर गई और लोमड़ी उसे उठाकर भाग गई। इस कहानी से सीख मिलती है कि झूठी तारीफ़ से सावधान रहना चाहिए।',
+        questions: [
+          { q: 'कौए को क्या मिला था?', options: ['एक मछली', 'रोटी का टुकड़ा', 'एक फल', 'एक सिक्का'], answer: 1 },
+          { q: 'लोमड़ी ने कौए की क्या तारीफ़ की?', options: ['उसके पंखों की', 'उसकी आवाज़ की', 'उसकी ऊँचाई की', 'उसकी चाल की'], answer: 1 },
+          { q: 'रोटी गिरने पर क्या हुआ?', options: ['कौए ने फिर से उठा ली', 'लोमड़ी उसे उठाकर भाग गई', 'कोई पक्षी ले गया', 'वह वहीं पड़ी रही'], answer: 1 }
+        ]
+      },
+      {
+        title: 'ईमानदार लकड़हारा (The Honest Woodcutter)',
+        active: true,
+        level: 1,
+        text: 'एक गरीब लकड़हारे की कुल्हाड़ी नदी में गिर गई और वह रोने लगा। नदी की देवी प्रकट हुईं और उसके लिए पहले एक सोने की कुल्हाड़ी, फिर एक चाँदी की कुल्हाड़ी लेकर आईं। हर बार लकड़हारे ने सच-सच कहा कि यह उसकी नहीं है। अंत में देवी उसकी असली लोहे की कुल्हाड़ी लेकर आईं, जिसे उसने तुरंत पहचान लिया। उसकी ईमानदारी से खुश होकर देवी ने उसे तीनों कुल्हाड़ियाँ उपहार में दे दीं।',
+        questions: [
+          { q: 'लकड़हारे की कुल्हाड़ी कहाँ गिर गई थी?', options: ['कुएँ में', 'नदी में', 'तालाब में', 'जंगल में'], answer: 1 },
+          { q: 'देवी ने पहले कौन-सी कुल्हाड़ी दिखाई?', options: ['लोहे की', 'सोने की', 'लकड़ी की', 'चाँदी की'], answer: 1 },
+          { q: 'लकड़हारे की ईमानदारी का फल क्या मिला?', options: ['कुछ नहीं मिला', 'तीनों कुल्हाड़ियाँ उपहार में मिलीं', 'उसे डांट पड़ी', 'वह निराश हो गया'], answer: 1 }
+        ]
+      },
+      {
+        title: 'गुरु नानक देव का जीवन (The Life of Guru Nanak Dev)',
+        active: true,
+        level: 2,
+        text: 'गुरु नानक देव सिख धर्म के प्रथम गुरु और एक महान समाज सुधारक थे। उनका जन्म पंजाब के तलवंडी नामक स्थान पर हुआ था, जिसे आज ननकाना साहिब कहा जाता है। वे बचपन से ही गहरे चिंतनशील स्वभाव के थे और सांसारिक कामों की बजाय ईश्वर के ध्यान में मन लगाते थे। उन्होंने जाति-पाति और धार्मिक भेदभाव का कड़ा विरोध किया और सबको एक समान मानने की शिक्षा दी। अपने जीवन में उन्होंने दूर-दूर तक यात्राएँ कीं, जिन्हें "उदासियाँ" कहा जाता है, और लोगों को सच्चाई, प्रेम और सेवा का संदेश दिया।',
+        questions: [
+          { q: 'गुरु नानक देव किस धर्म के प्रथम गुरु थे?', options: ['हिंदू धर्म', 'सिख धर्म', 'बौद्ध धर्म', 'जैन धर्म'], answer: 1 },
+          { q: 'उनका जन्म किस स्थान पर हुआ था?', options: ['अमृतसर', 'तलवंडी (ननकाना साहिब)', 'लाहौर', 'दिल्ली'], answer: 1 },
+          { q: 'गुरु नानक ने किसका कड़ा विरोध किया?', options: ['शिक्षा का', 'जाति-पाति और भेदभाव का', 'व्यापार का', 'कृषि का'], answer: 1 },
+          { q: 'उनकी दूर-दूर तक की यात्राओं को क्या कहा जाता है?', options: ['तीर्थयात्रा', 'उदासियाँ', 'परिक्रमा', 'यात्रा वृत्तांत'], answer: 1 },
+          { q: 'गुरु नानक ने लोगों को किसका संदेश दिया?', options: ['धन संग्रह का', 'सच्चाई, प्रेम और सेवा का', 'युद्ध का', 'भय का'], answer: 1 }
+        ]
+      },
+      {
+        title: 'चूहों की सभा (The Council of Mice)',
+        active: true,
+        level: 2,
+        text: 'एक घर में बहुत सारे चूहे रहते थे, जो एक बिल्ली से बहुत परेशान थे, क्योंकि वह चुपचाप आकर उन्हें पकड़ लेती थी। सभी चूहों ने मिलकर एक सभा बुलाई कि इस समस्या का हल कैसे निकाला जाए। एक युवा चूहे ने सुझाव दिया कि बिल्ली के गले में एक घंटी बाँध दी जाए, ताकि उसकी आहट पहले ही सुनाई दे जाए। सभी चूहे खुशी से ताली बजाने लगे, पर तभी एक बुज़ुर्ग चूहे ने पूछा कि घंटी बाँधेगा कौन। यह सुनकर सभा में सन्नाटा छा गया, क्योंकि कोई भी बिल्ली के पास जाने को तैयार नहीं था।',
+        questions: [
+          { q: 'चूहे किस जानवर से परेशान थे?', options: ['कुत्ते से', 'बिल्ली से', 'साँप से', 'उल्लू से'], answer: 1 },
+          { q: 'युवा चूहे ने क्या सुझाव दिया?', options: ['घर छोड़ने का', 'बिल्ली के गले में घंटी बाँधने का', 'बिल्ली से लड़ने का', 'बिल्ली को खाना देने का'], answer: 1 },
+          { q: 'बुज़ुर्ग चूहे ने क्या सवाल पूछा?', options: ['घंटी कहाँ मिलेगी', 'घंटी बाँधेगा कौन', 'बिल्ली कहाँ रहती है', 'कितने चूहे हैं'], answer: 1 },
+          { q: 'बुज़ुर्ग के सवाल पर सभा में क्या हुआ?', options: ['सब खुश हो गए', 'सन्नाटा छा गया', 'झगड़ा शुरू हो गया', 'सब भाग गए'], answer: 1 },
+          { q: 'इस कहानी से क्या सीख मिलती है?', options: ['सुझाव देना आसान, पर लागू करना कठिन होता है', 'बिल्लियों से नहीं डरना चाहिए', 'सभा नहीं बुलानी चाहिए', 'घंटियाँ उपयोगी नहीं होतीं'], answer: 0 }
+        ]
+      },
+      {
+        title: 'राजा विक्रमादित्य और बेताल (King Vikramaditya and the Spirit Betaal)',
+        active: true,
+        level: 3,
+        text: 'उज्जैन के न्यायप्रिय राजा विक्रमादित्य प्रजा में अपनी निष्पक्षता और साहस के लिए प्रसिद्ध थे। एक तांत्रिक के अनुरोध पर राजा एक पेड़ पर लटके बेताल नामक रहस्यमयी प्रेत को पकड़कर श्मशान तक ले गए। रास्ते में बेताल ने शर्त रखी कि वह राजा को एक कथा सुनाएगा, जिसके अंत में एक कठिन प्रश्न पूछेगा; यदि राजा जवाब जानते हुए भी चुप रहे, तो उनका सिर फट जाएगा। हर बार राजा सही उत्तर दे देते, और नियम के अनुसार बेताल वापस पेड़ पर लौट जाता। यह क्रम पच्चीस बार दोहराया गया, और हर बार राजा विक्रमादित्य ने अपनी बुद्धि और धैर्य से हर पहेली का सही हल बताया।',
+        questions: [
+          { q: 'राजा विक्रमादित्य किस नगर के राजा थे?', options: ['वाराणसी', 'उज्जैन', 'पाटलिपुत्र', 'अयोध्या'], answer: 1 },
+          { q: 'राजा किसे पकड़कर श्मशान ले जा रहे थे?', options: ['एक चोर को', 'बेताल नामक प्रेत को', 'एक राक्षस को', 'एक सैनिक को'], answer: 1 },
+          { q: 'बेताल ने राजा के सामने क्या शर्त रखी?', options: ['चुपचाप चलने की', 'कथा के अंत में प्रश्न का उत्तर देने की', 'जल्दी चलने की', 'गाना गाने की'], answer: 1 },
+          { q: 'अगर राजा जवाब जानते हुए चुप रहते तो क्या होता?', options: ['कुछ नहीं होता', 'उनका सिर फट जाता', 'बेताल भाग जाता', 'राजा सो जाते'], answer: 1 },
+          { q: 'सही उत्तर देने पर बेताल क्या करता था?', options: ['राजा के साथ रहता', 'वापस पेड़ पर लौट जाता', 'गायब हो जाता', 'राजा को धन्यवाद देता'], answer: 1 },
+          { q: 'यह घटनाक्रम कुल कितनी बार दोहराया गया?', options: ['दस बार', 'पच्चीस बार', 'पचास बार', 'केवल एक बार'], answer: 1 }
+        ]
+      },
+      {
+        title: 'मेहनती किसान (The Hardworking Farmer)',
+        active: true,
+        level: 1,
+        text: 'रामू एक मेहनती किसान था, जो रोज़ सुबह जल्दी उठकर अपने खेत में काम करता था। वह अपनी फ़सल को समय पर पानी देता और खरपतवार साफ़ करता रहता था। उसके पड़ोसी किसान आलसी थे और अक्सर काम टालते रहते थे। जब फ़सल कटने का समय आया, तो रामू के खेत में सबसे अच्छी फ़सल हुई। इससे गाँव के सभी लोगों ने सीखा कि मेहनत का फल ज़रूर मिलता है।',
+        questions: [
+          { q: 'रामू रोज़ सुबह क्या करता था?', options: ['देर तक सोता था', 'जल्दी उठकर खेत में काम करता था', 'बाज़ार जाता था', 'आराम करता था'], answer: 1 },
+          { q: 'पड़ोसी किसान कैसे थे?', options: ['बहुत मेहनती', 'आलसी', 'अमीर', 'यात्री'], answer: 1 },
+          { q: 'फ़सल कटने पर किसके खेत में सबसे अच्छी फ़सल हुई?', options: ['पड़ोसी के खेत में', 'रामू के खेत में', 'किसी के खेत में नहीं', 'सबके खेत में बराबर'], answer: 1 }
+        ]
       }
     ];
     let HINDI_STORIES = DEFAULT_HINDI_STORIES;
@@ -2830,12 +3426,12 @@
         saveData();
         recordExerciseCompletion('hindi');
 
-        const leveledUp = maybeUnlockLevel2(
+        const leveledUp = maybeUnlockNextLevel(
           'hindi',
           HINDI_STORIES,
           idx => appData.hindiStoryScores[idx] === (HINDI_STORIES[idx].questions.length * 15) + 20
         );
-        if (leveledUp) showLevelUpToast('🎉 Level 2 Unlocked — हिंदी पठन! Famous poetry added.');
+        if (leveledUp) showLevelUpToast(`🎉 Level ${appData.exerciseLevel.hindi} Unlocked — हिंदी पठन! New passages added.`);
 
         const banner = document.getElementById('hindi-story-complete');
         const title = document.getElementById('hindi-complete-title');
@@ -2861,7 +3457,7 @@
 
       container.innerHTML = HINDI_STORIES.map((story, idx) => {
         if (story.active === false) return '';
-        if (isItemLocked(story, appData.exerciseLevel.hindi)) return lockedContentCardHTML(idx, story.title);
+        if (isItemLocked(story, appData.exerciseLevel.hindi)) return lockedContentCardHTML(idx, story.title, story.level || 1);
         if (isHindiStoryDone(idx)) return completedLockedCardHTML(idx, story.title);
         const isDone = doneList.includes(idx);
         const isCurrent = idx === hindiState.storyIndex;
@@ -2888,6 +3484,314 @@
     }
 
     // ---------------------------------------------------------
+    // 7b. EXERCISE 8: GENERAL KNOWLEDGE (Rotating Quiz Sets)
+    // ---------------------------------------------------------
+    const DEFAULT_GK_SETS = [
+      {
+        title: 'World Geography Basics',
+        active: true,
+        level: 1,
+        questions: [
+          { q: 'Which is the largest continent on Earth?', options: ['Africa', 'Asia', 'Europe', 'Australia'], answer: 1 },
+          { q: 'Which is the longest river in the world?', options: ['Ganga', 'Amazon', 'Nile', 'Yamuna'], answer: 2 },
+          { q: 'What is the capital of India?', options: ['Mumbai', 'New Delhi', 'Kolkata', 'Chennai'], answer: 1 },
+          { q: 'Which ocean is the largest on Earth?', options: ['Atlantic', 'Indian', 'Pacific', 'Arctic'], answer: 2 },
+          { q: 'Mount Everest is located in which mountain range?', options: ['Alps', 'Himalayas', 'Andes', 'Rockies'], answer: 1 }
+        ]
+      },
+      {
+        title: 'Science & Nature Basics',
+        active: true,
+        level: 1,
+        questions: [
+          { q: 'Which planet is known as the Red Planet?', options: ['Venus', 'Mars', 'Jupiter', 'Saturn'], answer: 1 },
+          { q: 'What gas do plants absorb from the air to make food?', options: ['Oxygen', 'Nitrogen', 'Carbon Dioxide', 'Hydrogen'], answer: 2 },
+          { q: 'How many bones are there in an adult human body?', options: ['186', '206', '226', '246'], answer: 1 },
+          { q: 'What is the chemical formula for water?', options: ['CO2', 'O2', 'H2O', 'NaCl'], answer: 2 },
+          { q: 'Which part of the body pumps blood throughout it?', options: ['Lungs', 'Heart', 'Liver', 'Kidney'], answer: 1 }
+        ]
+      },
+      {
+        title: 'India Basics',
+        active: true,
+        level: 1,
+        questions: [
+          { q: 'What is the national bird of India?', options: ['Sparrow', 'Peacock', 'Parrot', 'Crow'], answer: 1 },
+          { q: 'What is the national animal of India?', options: ['Lion', 'Elephant', 'Tiger', 'Leopard'], answer: 2 },
+          { q: 'How many colors are there in the Indian flag?', options: ['Two', 'Three', 'Four', 'Five'], answer: 1 },
+          { q: 'On which date is Indian Independence Day celebrated?', options: ['26th January', '2nd October', '15th August', '14th November'], answer: 2 },
+          { q: 'What is the national currency of India called?', options: ['Dollar', 'Rupee', 'Dinar', 'Pound'], answer: 1 }
+        ]
+      },
+      {
+        title: 'World Affairs',
+        active: true,
+        level: 2,
+        questions: [
+          { q: 'The United Nations headquarters is located in which city?', options: ['Geneva', 'Paris', 'New York', 'London'], answer: 2 },
+          { q: 'Which country hosted the 2020 Summer Olympics (held in 2021)?', options: ['China', 'Japan', 'France', 'Brazil'], answer: 1 },
+          { q: 'Which is the smallest country in the world by area?', options: ['Monaco', 'Vatican City', 'San Marino', 'Malta'], answer: 1 },
+          { q: 'The Eiffel Tower is located in which country?', options: ['Italy', 'Germany', 'France', 'Spain'], answer: 2 },
+          { q: 'Which continent is often called the "Dark Continent"?', options: ['Asia', 'Africa', 'Antarctica', 'South America'], answer: 1 }
+        ]
+      },
+      {
+        title: 'Indian Culture & History',
+        active: true,
+        level: 2,
+        questions: [
+          { q: 'Who is known as the "Father of the Nation" in India?', options: ['Jawaharlal Nehru', 'Mahatma Gandhi', 'Sardar Patel', 'Subhash Chandra Bose'], answer: 1 },
+          { q: 'Who wrote the Indian national anthem "Jana Gana Mana"?', options: ['Bankim Chandra Chatterjee', 'Rabindranath Tagore', 'Sarojini Naidu', 'Premchand'], answer: 1 },
+          { q: 'The Taj Mahal was built by which Mughal emperor?', options: ['Akbar', 'Shah Jahan', 'Aurangzeb', 'Humayun'], answer: 1 },
+          { q: 'India adopted its Constitution on which date?', options: ['15 August 1947', '26 January 1950', '2 October 1950', '26 November 1949'], answer: 1 },
+          { q: 'Which Indian festival is known as the "Festival of Lights"?', options: ['Holi', 'Diwali', 'Dussehra', 'Baisakhi'], answer: 1 }
+        ]
+      },
+      {
+        title: 'Technology & Science Today',
+        active: true,
+        level: 2,
+        questions: [
+          { q: 'What does "AI" commonly stand for in technology?', options: ['Automated Internet', 'Artificial Intelligence', 'Applied Information', 'Analog Input'], answer: 1 },
+          { q: 'Which company developed the Android operating system?', options: ['Apple', 'Microsoft', 'Google', 'Samsung'], answer: 2 },
+          { q: 'What does "www" stand for in a website address?', options: ['World Wide Web', 'World Web Wide', 'Wide World Web', 'Web World Wide'], answer: 0 },
+          { q: 'Which Indian space agency successfully landed near the Moon\'s south pole in 2023?', options: ['NASA', 'ISRO', 'ESA', 'Roscosmos'], answer: 1 },
+          { q: 'What is the most widely used video calling and messaging app for families staying in touch?', options: ['There is no single correct answer — many apps like WhatsApp and Zoom are popular', 'Fax machines', 'Telegrams', 'Postcards'], answer: 0 }
+        ]
+      },
+      {
+        title: 'Recent Milestones',
+        active: true,
+        level: 3,
+        questions: [
+          { q: "India's Chandrayaan-3 mission successfully landed near which part of the Moon in 2023?", options: ['North pole', 'South pole', 'Equator', 'Dark side only'], answer: 1 },
+          { q: 'India hosted the G20 Summit in 2023 in which city?', options: ['Mumbai', 'New Delhi', 'Bengaluru', 'Chennai'], answer: 1 },
+          { q: 'Which Indian city is home to the Statue of Unity, the tallest statue in the world?', options: ['Surat', 'Kevadia (Gujarat)', 'Nagpur', 'Pune'], answer: 1 },
+          { q: 'Who became India\'s President in 2022, the second woman to hold the office?', options: ['Pratibha Patil', 'Droupadi Murmu', 'Sushma Swaraj', 'Sonia Gandhi'], answer: 1 },
+          { q: 'Which Indian city inaugurated one of Asia\'s longest cable-stayed sea bridges, the Atal Setu, in 2024?', options: ['Chennai', 'Kolkata', 'Mumbai', 'Surat'], answer: 2 }
+        ]
+      },
+      {
+        title: 'Global Leaders & Organizations',
+        active: true,
+        level: 3,
+        questions: [
+          { q: 'The World Health Organization (WHO) is headquartered in which city?', options: ['New York', 'Geneva', 'Paris', 'Vienna'], answer: 1 },
+          { q: 'Which organization awards the Nobel Prize for Peace?', options: ['United Nations', 'Norwegian Nobel Committee', 'Red Cross', 'World Bank'], answer: 1 },
+          { q: 'The International Monetary Fund (IMF) primarily deals with which area?', options: ['Global health', 'Global trade of goods only', 'International monetary cooperation and finance', 'Space exploration'], answer: 2 },
+          { q: 'How many permanent members does the UN Security Council have?', options: ['Three', 'Five', 'Seven', 'Ten'], answer: 1 },
+          { q: 'Which international organization is dedicated to promoting football (soccer) and organizes the World Cup?', options: ['IOC', 'FIFA', 'ICC', 'UEFA only'], answer: 1 }
+        ]
+      },
+      {
+        title: 'Space & Innovation',
+        active: true,
+        level: 3,
+        questions: [
+          { q: 'Which was the first Indian satellite, launched in 1975?', options: ['Aryabhata', 'Bhaskara', 'Rohini', 'INSAT-1'], answer: 0 },
+          { q: 'Who was the first Indian citizen to travel to space, in 1984?', options: ['Kalpana Chawla', 'Rakesh Sharma', 'Sunita Williams', 'Vikram Sarabhai'], answer: 1 },
+          { q: 'India\'s Mars Orbiter Mission is also known by which name?', options: ['Chandrayaan', 'Mangalyaan', 'Gaganyaan', 'Aditya-L1'], answer: 1 },
+          { q: 'What is the name of India\'s first planned human spaceflight mission?', options: ['Mangalyaan', 'Chandrayaan', 'Gaganyaan', 'Aryabhata'], answer: 2 },
+          { q: 'Aditya-L1, launched by ISRO in 2023, is a mission to study which celestial object?', options: ['The Moon', 'Mars', 'The Sun', 'Saturn'], answer: 2 }
+        ]
+      }
+    ];
+    let GK_SETS = DEFAULT_GK_SETS;
+
+    let gkState = {
+      initialized: false,
+      setIndex: 0,
+      answered: {},
+      attempts: {},
+      correctCount: 0,
+      completedSet: false
+    };
+
+    function getNextUnreadGkIndex() {
+      const unlockedLevel = appData.exerciseLevel.gk;
+      const currentIdx = resolveActiveIndex(GK_SETS, (appData.rotation.gkSetIndex || 0) % GK_SETS.length, unlockedLevel, isGkSetDone);
+      if (isContentActive(GK_SETS[currentIdx], unlockedLevel) && !isGkSetDone(currentIdx)) return currentIdx;
+      for (let i = 0; i < GK_SETS.length; i++) {
+        if (isContentActive(GK_SETS[i], unlockedLevel) && !isGkSetDone(i)) return i;
+      }
+      return currentIdx;
+    }
+
+    function loadGkSet(index) {
+      gkState.initialized = true;
+      gkState.setIndex = index % GK_SETS.length;
+      appData.rotation.gkSetIndex = gkState.setIndex;
+      saveData();
+      gkState.answered = {};
+      gkState.attempts = {};
+      gkState.correctCount = 0;
+      gkState.completedSet = false;
+
+      const set = GK_SETS[gkState.setIndex];
+      const doneCount = Object.keys(appData.gkSetScores).length;
+      document.getElementById('gk-set-counter').textContent = `Set ${gkState.setIndex + 1} / ${GK_SETS.length} (${doneCount} completed)`;
+      document.getElementById('gk-set-title').textContent = set.title;
+      document.getElementById('gk-set-score-badge').textContent = `Score: 0 / ${set.questions.length} correct`;
+      document.getElementById('gk-set-complete').classList.add('hidden');
+
+      const qContainer = document.getElementById('gk-questions-list');
+      qContainer.innerHTML = '';
+
+      set.questions.forEach((item, qIdx) => {
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-xl p-2.5 border-2 border-softBorder space-y-1.5';
+        card.innerHTML = `
+          <p class="font-bold text-sm text-navy">${qIdx + 1}. ${item.q}</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5" id="gk-q-opts-${qIdx}">
+            ${item.options.map((opt, oIdx) => `
+              <button
+                onclick="selectGkOption(${qIdx}, ${oIdx})"
+                id="gk-opt-${qIdx}-${oIdx}"
+                class="p-1.5 rounded-lg bg-cream border-2 border-softBorder text-left font-medium text-navy text-sm hover:border-sage transition-all"
+              >
+                ${opt}
+              </button>
+            `).join('')}
+          </div>
+          <p id="gk-q-fb-${qIdx}" class="hidden text-xs font-semibold"></p>
+        `;
+        qContainer.appendChild(card);
+      });
+
+      renderGkSetScores();
+    }
+
+    function selectGkOption(qIdx, oIdx) {
+      if (gkState.answered[qIdx] !== undefined) return; // already finalized
+      if (document.getElementById(`gk-opt-${qIdx}-${oIdx}`).disabled) return; // already tried this one
+
+      const set = GK_SETS[gkState.setIndex];
+      const q = set.questions[qIdx];
+      const isCorrect = oIdx === q.answer;
+      const fb = document.getElementById(`gk-q-fb-${qIdx}`);
+      fb.classList.remove('hidden');
+
+      if (isCorrect) {
+        gkState.answered[qIdx] = oIdx;
+        gkState.correctCount += 1;
+        addPoints('gk', 15);
+
+        q.options.forEach((_, idx) => {
+          const btn = document.getElementById(`gk-opt-${qIdx}-${idx}`);
+          btn.disabled = true;
+          btn.className = idx === oIdx
+            ? 'p-1.5 rounded-lg bg-sageLight border-2 border-sage text-left font-bold text-navy text-sm'
+            : 'p-1.5 rounded-lg bg-cream/60 border-2 border-softBorder text-left font-medium text-navy/60 text-sm';
+        });
+
+        fb.className = 'text-xs font-semibold text-sage';
+        fb.textContent = '✓ Correct! Well done! (+15 points ⭐)';
+      } else {
+        const attemptsSoFar = (gkState.attempts[qIdx] || 0) + 1;
+        gkState.attempts[qIdx] = attemptsSoFar;
+
+        const wrongBtn = document.getElementById(`gk-opt-${qIdx}-${oIdx}`);
+        wrongBtn.disabled = true;
+        wrongBtn.className = 'p-1.5 rounded-lg bg-amberLight border-2 border-amberWarm text-left font-semibold text-navy text-sm';
+
+        if (attemptsSoFar >= 2) {
+          // Retry used up: finalize as wrong and reveal the correct answer
+          gkState.answered[qIdx] = oIdx;
+          q.options.forEach((_, idx) => {
+            const btn = document.getElementById(`gk-opt-${qIdx}-${idx}`);
+            btn.disabled = true;
+            if (idx === q.answer) {
+              btn.className = 'p-1.5 rounded-lg bg-sageLight border-2 border-sage text-left font-bold text-navy text-sm';
+            } else if (idx !== oIdx) {
+              btn.className = 'p-1.5 rounded-lg bg-cream/60 border-2 border-softBorder text-left font-medium text-navy/60 text-sm';
+            }
+          });
+          fb.className = 'text-xs font-semibold text-amberWarm';
+          fb.textContent = `✗ Not quite. The correct answer is: "${q.options[q.answer]}" — no worries, on to the next question.`;
+        } else {
+          fb.className = 'text-xs font-semibold text-amberWarm';
+          fb.textContent = '✗ Not quite — give it one more try.';
+        }
+      }
+
+      document.getElementById('gk-set-score-badge').textContent =
+        `Score: ${gkState.correctCount} / ${set.questions.length} correct`;
+
+      // Check if every question in the set is answered
+      if (Object.keys(gkState.answered).length === set.questions.length && !gkState.completedSet) {
+        gkState.completedSet = true;
+        trackAttempt('gk');
+        const allCorrect = gkState.correctCount === set.questions.length;
+        const bonusPts = allCorrect ? 20 : 0;
+        if (bonusPts > 0) addPoints('gk', bonusPts);
+
+        const setTotal = (gkState.correctCount * 15) + bonusPts;
+        if (!appData.bestGkScore || setTotal > appData.bestGkScore) {
+          appData.bestGkScore = setTotal;
+        }
+        appData.gkSetScores[gkState.setIndex] = Math.max(
+          appData.gkSetScores[gkState.setIndex] || 0,
+          setTotal
+        );
+        appData.rotation.gkSetIndex = getNextActiveIndex(GK_SETS, gkState.setIndex, appData.exerciseLevel.gk);
+        saveData();
+        recordExerciseCompletion('gk');
+
+        const leveledUp = maybeUnlockNextLevel(
+          'gk',
+          GK_SETS,
+          idx => appData.gkSetScores[idx] === (GK_SETS[idx].questions.length * 15) + 20
+        );
+        if (leveledUp) showLevelUpToast(`🎉 Level ${appData.exerciseLevel.gk} Unlocked — General Knowledge! New question sets added.`);
+
+        const banner = document.getElementById('gk-set-complete');
+        const title = document.getElementById('gk-complete-title');
+        const text = document.getElementById('gk-complete-text');
+
+        if (allCorrect) {
+          title.textContent = 'Excellent! All answers correct! 🎉';
+          text.textContent = `You answered all ${set.questions.length} questions correctly and earned +${setTotal} points (including a +20 bonus)!`;
+        } else {
+          const missedCount = set.questions.length - gkState.correctCount;
+          title.textContent = 'Some answers missed — good try! 🌱';
+          text.textContent = `You missed ${missedCount} question${missedCount === 1 ? '' : 's'} and got ${gkState.correctCount} right, earning +${setTotal} points. No worries — tap "Try Again" to retry this set.`;
+        }
+        banner.classList.remove('hidden');
+        renderGkSetScores();
+      }
+    }
+
+    function renderGkSetScores() {
+      const container = document.getElementById('gk-set-scores');
+      if (!container) return;
+
+      container.innerHTML = GK_SETS.map((set, idx) => {
+        if (set.active === false) return '';
+        if (isItemLocked(set, appData.exerciseLevel.gk)) return lockedContentCardHTML(idx, set.title, set.level || 1);
+        if (isGkSetDone(idx)) return completedLockedCardHTML(idx, set.title);
+        const isCurrent = idx === gkState.setIndex;
+        const score = appData.gkSetScores[idx] || 0;
+        const maxPerSet = (set.questions.length * 15) + 20;
+        return `
+          <button onclick="loadGkSet(${idx})" class="p-3 rounded-xl border-2 text-sm text-left transition-colors ${isCurrent ? 'bg-sageLight border-sage' : 'bg-cream border-softBorder hover:border-sage'}">
+            <div class="font-semibold text-navy flex items-center justify-between gap-2">
+              <span>${idx + 1}. ${set.title}</span>
+            </div>
+            <div class="text-navy/70 mt-1">${score ? `${score} / ${maxPerSet} points` : 'Not played yet'}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function retryGkSet() {
+      loadGkSet(gkState.setIndex);
+    }
+
+    function nextGkSet() {
+      loadGkSet(getNextUnreadGkIndex());
+    }
+
+    // ---------------------------------------------------------
     // 8. PROGRESS, SCOREBOARD & DAILY HABITS
     // ---------------------------------------------------------
     const DAILY_HABITS = [
@@ -2906,6 +3810,7 @@
       { key: 'hindi', icon: '📖', label: 'हिंदी पठन (Hindi Reading)' },
       { key: 'patterns', icon: '🔷', label: 'Pattern & Shape Repeat' },
       { key: 'sudoku', icon: '🔢', label: 'Sudoku 8×8' },
+      { key: 'gk', icon: '🌍', label: 'General Knowledge' },
     ];
 
     // Max points achievable in a single round of each exercise — used as the
@@ -2920,6 +3825,7 @@
       hindi: 65,
       patterns: 40,
       sudoku: 94,
+      gk: 65,
     };
 
     function renderProgressView() {
@@ -2939,6 +3845,7 @@
         { icon: '📖', name: 'हिंदी पठन (Hindi)', total: appData.scoresByExercise.hindi || 0, best: appData.bestHindiScore ? `${appData.bestHindiScore} pts` : '—' },
         { icon: '🔷', name: 'Pattern & Shape Repeat', total: appData.scoresByExercise.patterns || 0, best: `${appData.bestPatternSpan} shapes` },
         { icon: '🔢', name: 'Sudoku 8×8', total: appData.scoresByExercise.sudoku || 0, best: appData.bestSudokuScore ? `${appData.bestSudokuScore} pts` : '—' },
+        { icon: '🌍', name: 'General Knowledge', total: appData.scoresByExercise.gk || 0, best: appData.bestGkScore ? `${appData.bestGkScore} pts` : '—' },
       ];
       sbEl.innerHTML = sbItems.map(item => `
         <div class="bg-white border-2 border-softBorder rounded-2xl p-4 flex items-center justify-between gap-3">
@@ -3052,6 +3959,7 @@
       const savedWordSetScores = { ...appData.wordSetScores };
       const savedHindiStoryScores = { ...appData.hindiStoryScores };
       const savedHindiCompletedStories = [...(appData.rotation.hindiCompletedStories || [])];
+      const savedGkSetScores = { ...appData.gkSetScores };
       const savedNumberMaxLevelClears = appData.numberMaxLevelClears || 0;
       const savedPatternMaxLevelClears = appData.patternMaxLevelClears || 0;
       const savedBestSudokuSolved = appData.bestSudokuSolved || 0;
@@ -3065,6 +3973,7 @@
       appData.wordSetScores = savedWordSetScores;
       appData.hindiStoryScores = savedHindiStoryScores;
       appData.rotation.hindiCompletedStories = savedHindiCompletedStories;
+      appData.gkSetScores = savedGkSetScores;
       appData.numberMaxLevelClears = savedNumberMaxLevelClears;
       appData.patternMaxLevelClears = savedPatternMaxLevelClears;
       appData.bestSudokuSolved = savedBestSudokuSolved;
@@ -3089,6 +3998,7 @@
         d.bestShoppingScore || 0,
         d.bestWordScore || 0,
         d.bestHindiScore || 0,
+        d.bestGkScore || 0,
         (d.bestPatternSpan || 0) * 5,
         d.bestSudokuScore || 0
       );
@@ -3135,8 +4045,8 @@
                 Pending today: ${pendingLabels.length ? pendingLabels.join(', ') : 'All exercises completed today! 🎉'}
               </p>
               <div class="flex flex-wrap gap-2">
-                <button onclick="adminUnlockLevel2ForUser('${email}')" class="px-3 py-1.5 rounded-lg bg-amberWarm text-white text-xs font-semibold hover:opacity-90 transition shrink-0">
-                  🔓 Unlock Level 2
+                <button onclick="adminUnlockAllLevelsForUser('${email}')" class="px-3 py-1.5 rounded-lg bg-amberWarm text-white text-xs font-semibold hover:opacity-90 transition shrink-0">
+                  🔓 Unlock All Levels
                 </button>
                 <button onclick="adminShowResetLevelConfirm('${rowId}', '${email}')" class="px-3 py-1.5 rounded-lg bg-white border-2 border-softBorder text-navy text-xs font-semibold hover:bg-creamDark transition shrink-0">
                   ↺ Reset Level Progress
@@ -3165,7 +4075,7 @@
       `;
     }
 
-    async function adminUnlockLevel2ForUser(email) {
+    async function adminUnlockAllLevelsForUser(email) {
       // Only the admin account can write another user's exerciseLevel — this
       // button only renders inside the admin-gated dashboard, but the check
       // is repeated here since the write itself should never run otherwise.
@@ -3179,12 +4089,14 @@
           return;
         }
         remote.exerciseLevel = {
-          memory: 2, shopping: 2, numbers: 2, words: 2, hindi: 2, patterns: 2, sudoku: 2,
+          memory: MAX_EXERCISE_LEVEL, shopping: MAX_EXERCISE_LEVEL, numbers: MAX_EXERCISE_LEVEL,
+          words: MAX_EXERCISE_LEVEL, hindi: MAX_EXERCISE_LEVEL, patterns: MAX_EXERCISE_LEVEL,
+          sudoku: MAX_EXERCISE_LEVEL, gk: MAX_EXERCISE_LEVEL,
         };
         await window.fbSaveUserData(email, remote);
-        if (statusEl) statusEl.textContent = `✅ Level 2 unlocked for ${email}.`;
+        if (statusEl) statusEl.textContent = `✅ All levels unlocked for ${email}.`;
       } catch (e) {
-        if (statusEl) statusEl.textContent = `Could not unlock Level 2 for ${email}: ${e.message || e}`;
+        if (statusEl) statusEl.textContent = `Could not unlock levels for ${email}: ${e.message || e}`;
       }
     }
 
@@ -3234,13 +4146,14 @@
           return;
         }
         remote.exerciseLevel = {
-          memory: 1, shopping: 1, numbers: 1, words: 1, hindi: 1, patterns: 1, sudoku: 1,
+          memory: 1, shopping: 1, numbers: 1, words: 1, hindi: 1, patterns: 1, sudoku: 1, gk: 1,
         };
         remote.memoryThemeScores = {};
         remote.shoppingListScores = {};
         remote.shoppingListPerfect = [];
         remote.wordSetScores = {};
         remote.hindiStoryScores = {};
+        remote.gkSetScores = {};
         remote.numberMaxLevelClears = 0;
         remote.patternMaxLevelClears = 0;
         remote.bestSudokuSolved = 0;
