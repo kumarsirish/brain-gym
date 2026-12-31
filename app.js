@@ -4094,7 +4094,7 @@
           sudoku: MAX_EXERCISE_LEVEL, gk: MAX_EXERCISE_LEVEL,
         };
         await window.fbSaveUserData(email, remote);
-        if (statusEl) statusEl.textContent = `✅ All levels unlocked for ${email}.`;
+        if (statusEl) statusEl.textContent = `✅ All levels unlocked for ${email}. They'll see it next time they open the app.`;
       } catch (e) {
         if (statusEl) statusEl.textContent = `Could not unlock levels for ${email}: ${e.message || e}`;
       }
@@ -4173,11 +4173,53 @@
       const statusEl = document.getElementById('admin-status');
       try {
         await window.fbDeleteUser(email);
+        // renderAdminView() resets admin-status while it reloads the table, so
+        // the success message must be set after it finishes, not before.
+        await renderAdminView();
         if (statusEl) statusEl.textContent = `🗑️ Deleted ${email}.`;
-        renderAdminView();
       } catch (e) {
         if (statusEl) statusEl.textContent = `Could not delete ${email}: ${e.message || e}`;
       }
+    }
+
+    // Pushes the hardcoded DEFAULT_* content arrays (the source of truth that
+    // ships with app.js) up to Firestore's 'content' collection, so everyone
+    // picks up new levels/passages/sets without needing the seed-content.mjs
+    // script run from a terminal. Equivalent to `npm run seed-content`.
+    async function adminSyncContentToCloud() {
+      if (!ADMIN_EMAILS.includes(currentUserEmail)) return;
+      const statusEl = document.getElementById('admin-status');
+      if (statusEl) statusEl.textContent = 'Syncing content to cloud...';
+      try {
+        await Promise.all([
+          window.fbSaveContent('memoryThemes', { themes: DEFAULT_MEMORY_THEMES }),
+          window.fbSaveContent('shoppingSets', { sets: DEFAULT_SHOPPING_SETS }),
+          window.fbSaveContent('wordSets', { sets: DEFAULT_WORD_SETS }),
+          window.fbSaveContent('hindiStories', { stories: DEFAULT_HINDI_STORIES }),
+          window.fbSaveContent('gkSets', { sets: DEFAULT_GK_SETS }),
+        ]);
+        if (statusEl) statusEl.textContent = '✅ Content synced to cloud. Everyone will see the latest levels and passages next time they open the app.';
+      } catch (e) {
+        if (statusEl) statusEl.textContent = `Could not sync content: ${e.message || e}`;
+      }
+    }
+
+    function adminShowSyncContentConfirm() {
+      if (!ADMIN_EMAILS.includes(currentUserEmail)) return;
+      const container = document.getElementById('admin-sync-confirm');
+      if (!container) return;
+      container.classList.remove('hidden');
+      container.innerHTML = `
+        <div class="flex flex-wrap items-center gap-2 bg-amberLight border-2 border-amberWarm/40 rounded-xl p-2.5">
+          <span class="text-sm font-semibold text-navy">Overwrite the live content (themes, lists, stories, GK sets) with what's currently in app.js?</span>
+          <button onclick="adminSyncContentToCloud(); document.getElementById('admin-sync-confirm').classList.add('hidden');" class="px-3 py-1.5 rounded-lg bg-amberWarm text-white text-xs font-bold hover:opacity-90 transition">
+            Yes, Sync
+          </button>
+          <button onclick="document.getElementById('admin-sync-confirm').classList.add('hidden')" class="px-3 py-1.5 rounded-lg bg-white border-2 border-softBorder text-navy text-xs font-semibold hover:bg-creamDark transition">
+            Cancel
+          </button>
+        </div>
+      `;
     }
 
     async function renderAdminView() {

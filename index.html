@@ -1112,11 +1112,17 @@
             <h2 class="font-serif text-3xl font-bold text-navy">Admin Dashboard</h2>
             <p class="text-navy/80 mt-1">All users' saved progress, pulled from the shared database.</p>
           </div>
-          <button onclick="renderAdminView()" class="px-5 py-2.5 rounded-xl bg-white border-2 border-softBorder font-semibold text-navy hover:border-sage hover:text-sage transition-colors">
-            ↻ Refresh
-          </button>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="adminShowSyncContentConfirm()" class="px-5 py-2.5 rounded-xl bg-white border-2 border-amberWarm/50 text-amberWarm font-semibold hover:bg-amberLight transition-colors">
+              ☁️ Sync Content to Cloud
+            </button>
+            <button onclick="renderAdminView()" class="px-5 py-2.5 rounded-xl bg-white border-2 border-softBorder font-semibold text-navy hover:border-sage hover:text-sage transition-colors">
+              ↻ Refresh
+            </button>
+          </div>
         </div>
 
+        <div id="admin-sync-confirm" class="hidden"></div>
         <div id="admin-status" class="text-navy/70 text-sm"></div>
 
         <div class="overflow-x-auto">
