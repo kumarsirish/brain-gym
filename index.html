@@ -46,7 +46,7 @@
   <!-- ================= LOGIN GATE (Email Entry) ================= -->
   <div id="login-gate" class="fixed inset-0 z-50 bg-cream flex items-center justify-center p-4">
     <div class="warm-card rounded-3xl p-8 max-w-md w-full text-center space-y-5">
-      <div class="w-14 h-14 mx-auto rounded-2xl bg-sageLight border-2 border-sage/30 flex items-center justify-center text-3xl">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-sageLight border-2 border-sage/30 flex items-center justify-center text-xl">
         🌿
       </div>
       <h2 class="font-serif text-2xl font-bold text-navy">Welcome to Brain Gym</h2>
@@ -215,251 +215,251 @@
       <!-- Exercise Cards Grid -->
       <div>
         <h3 class="font-serif text-2xl font-bold text-navy mb-4">Choose an Exercise</h3>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
 
           <!-- Card 1: Memory Match -->
-          <button onclick="navigateTo('memory')" class="warm-card warm-card-interactive rounded-3xl p-6 text-left flex flex-col justify-between h-full">
+          <button onclick="navigateTo('memory')" class="warm-card warm-card-interactive rounded-2xl p-4 text-left flex flex-col justify-between h-full">
             <div>
-              <div class="flex items-start justify-between gap-3 mb-4">
-                <div class="w-14 h-14 rounded-2xl bg-sageLight border border-sage/20 flex items-center justify-center text-3xl">
+              <div class="flex items-start justify-between gap-2 mb-2">
+                <div class="w-10 h-10 rounded-xl bg-sageLight border border-sage/20 flex items-center justify-center text-xl">
                   🃏
                 </div>
                 <span id="badge-home-memory" class="hidden px-3 py-1 rounded-full text-xs font-bold bg-sage text-white">
                   ✓ Done Today
                 </span>
               </div>
-              <h4 class="font-serif text-2xl font-bold text-navy mb-2">Memory Match</h4>
-              <p class="text-navy/80 text-base leading-relaxed">
+              <h4 class="font-serif text-lg font-bold text-navy mb-1">Memory Match</h4>
+              <p class="text-navy/80 text-sm leading-snug line-clamp-2">
                 Flip gentle picture cards to find matching pairs of everyday icons like teacups, flowers, and birds.
               </p>
-              <div class="mt-3">
-                <div class="flex items-center justify-between text-xs font-semibold text-navy/60 mb-1">
-                  <span>Progress</span>
-                  <span id="home-progress-memory-text">0%</span>
+              <div class="mt-2">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <span id="home-progress-memory-text" class="text-base sm:text-lg font-extrabold text-sage">0% done</span>
+                  <span id="home-progress-memory-pending-text" class="text-xs sm:text-sm font-semibold text-navy/50">100% left</span>
                 </div>
-                <div class="w-full h-1.5 bg-creamDark rounded-full overflow-hidden">
+                <div class="w-full h-2 bg-creamDark rounded-full overflow-hidden">
                   <div id="home-progress-memory-bar" class="h-full bg-sage rounded-full" style="width: 0%"></div>
                 </div>
               </div>
             </div>
-            <div class="mt-5 pt-4 border-t border-softBorder flex items-center justify-between text-sage font-bold">
+            <div class="mt-3 pt-2 border-t border-softBorder flex items-center justify-between text-sage font-bold">
               <span>Start Exercise</span>
               <span class="text-xl">→</span>
             </div>
           </button>
 
           <!-- Card 2: Names Recall -->
-          <button onclick="navigateTo('shopping')" class="warm-card warm-card-interactive rounded-3xl p-6 text-left flex flex-col justify-between h-full">
+          <button onclick="navigateTo('shopping')" class="warm-card warm-card-interactive rounded-2xl p-4 text-left flex flex-col justify-between h-full">
             <div>
-              <div class="flex items-start justify-between gap-3 mb-4">
-                <div class="w-14 h-14 rounded-2xl bg-amberLight border border-amberWarm/20 flex items-center justify-center text-3xl">
+              <div class="flex items-start justify-between gap-2 mb-2">
+                <div class="w-10 h-10 rounded-xl bg-amberLight border border-amberWarm/20 flex items-center justify-center text-xl">
                   📛
                 </div>
                 <span id="badge-home-shopping" class="hidden px-3 py-1 rounded-full text-xs font-bold bg-sage text-white">
                   ✓ Done Today
                 </span>
               </div>
-              <h4 class="font-serif text-2xl font-bold text-navy mb-2">Names Recall</h4>
-              <p class="text-navy/80 text-base leading-relaxed">
+              <h4 class="font-serif text-lg font-bold text-navy mb-1">Names Recall</h4>
+              <p class="text-navy/80 text-sm leading-snug line-clamp-2">
                 Practice everyday memory by reading a short list of names, then picking the ones you saw.
               </p>
-              <div class="mt-3">
-                <div class="flex items-center justify-between text-xs font-semibold text-navy/60 mb-1">
-                  <span>Progress</span>
-                  <span id="home-progress-shopping-text">0%</span>
+              <div class="mt-2">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <span id="home-progress-shopping-text" class="text-base sm:text-lg font-extrabold text-amberWarm">0% done</span>
+                  <span id="home-progress-shopping-pending-text" class="text-xs sm:text-sm font-semibold text-navy/50">100% left</span>
                 </div>
-                <div class="w-full h-1.5 bg-creamDark rounded-full overflow-hidden">
+                <div class="w-full h-2 bg-creamDark rounded-full overflow-hidden">
                   <div id="home-progress-shopping-bar" class="h-full bg-amberWarm rounded-full" style="width: 0%"></div>
                 </div>
               </div>
             </div>
-            <div class="mt-5 pt-4 border-t border-softBorder flex items-center justify-between text-amberWarm font-bold">
+            <div class="mt-3 pt-2 border-t border-softBorder flex items-center justify-between text-amberWarm font-bold">
               <span>Start Exercise</span>
               <span class="text-xl">→</span>
             </div>
           </button>
 
           <!-- Card 3: Number Sequence Focus -->
-          <button onclick="navigateTo('numbers')" class="warm-card warm-card-interactive rounded-3xl p-6 text-left flex flex-col justify-between h-full">
+          <button onclick="navigateTo('numbers')" class="warm-card warm-card-interactive rounded-2xl p-4 text-left flex flex-col justify-between h-full">
             <div>
-              <div class="flex items-start justify-between gap-3 mb-4">
-                <div class="w-14 h-14 rounded-2xl bg-creamDark border border-navy/15 flex items-center justify-center text-3xl">
+              <div class="flex items-start justify-between gap-2 mb-2">
+                <div class="w-10 h-10 rounded-xl bg-creamDark border border-navy/15 flex items-center justify-center text-xl">
                   🔢
                 </div>
                 <span id="badge-home-numbers" class="hidden px-3 py-1 rounded-full text-xs font-bold bg-sage text-white">
                   ✓ Done Today
                 </span>
               </div>
-              <h4 class="font-serif text-2xl font-bold text-navy mb-2">Number Sequence Focus</h4>
-              <p class="text-navy/80 text-base leading-relaxed">
+              <h4 class="font-serif text-lg font-bold text-navy mb-1">Number Sequence Focus</h4>
+              <p class="text-navy/80 text-sm leading-snug line-clamp-2">
                 Watch a calm sequence of numbers one by one, then tap them back in order on the large keypad.
               </p>
-              <div class="mt-3">
-                <div class="flex items-center justify-between text-xs font-semibold text-navy/60 mb-1">
-                  <span>Progress</span>
-                  <span id="home-progress-numbers-text">0%</span>
+              <div class="mt-2">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <span id="home-progress-numbers-text" class="text-base sm:text-lg font-extrabold text-tealDeep">0% done</span>
+                  <span id="home-progress-numbers-pending-text" class="text-xs sm:text-sm font-semibold text-navy/50">100% left</span>
                 </div>
-                <div class="w-full h-1.5 bg-creamDark rounded-full overflow-hidden">
+                <div class="w-full h-2 bg-creamDark rounded-full overflow-hidden">
                   <div id="home-progress-numbers-bar" class="h-full bg-tealDeep rounded-full" style="width: 0%"></div>
                 </div>
               </div>
             </div>
-            <div class="mt-5 pt-4 border-t border-softBorder flex items-center justify-between text-tealDeep font-bold">
+            <div class="mt-3 pt-2 border-t border-softBorder flex items-center justify-between text-tealDeep font-bold">
               <span>Start Exercise</span>
               <span class="text-xl">→</span>
             </div>
           </button>
 
           <!-- Card 4: Word Unscrambler -->
-          <button onclick="navigateTo('words')" class="warm-card warm-card-interactive rounded-3xl p-6 text-left flex flex-col justify-between h-full">
+          <button onclick="navigateTo('words')" class="warm-card warm-card-interactive rounded-2xl p-4 text-left flex flex-col justify-between h-full">
             <div>
-              <div class="flex items-start justify-between gap-3 mb-4">
-                <div class="w-14 h-14 rounded-2xl bg-sageLight border border-sage/20 flex items-center justify-center text-3xl">
+              <div class="flex items-start justify-between gap-2 mb-2">
+                <div class="w-10 h-10 rounded-xl bg-sageLight border border-sage/20 flex items-center justify-center text-xl">
                   🔤
                 </div>
                 <span id="badge-home-words" class="hidden px-3 py-1 rounded-full text-xs font-bold bg-sage text-white">
                   ✓ Done Today
                 </span>
               </div>
-              <h4 class="font-serif text-2xl font-bold text-navy mb-2">Word Association</h4>
-              <p class="text-navy/80 text-base leading-relaxed">
+              <h4 class="font-serif text-lg font-bold text-navy mb-1">Word Association</h4>
+              <p class="text-navy/80 text-sm leading-snug line-clamp-2">
                 Unscramble familiar everyday words with friendly hints whenever you want a little nudge.
               </p>
-              <div class="mt-3">
-                <div class="flex items-center justify-between text-xs font-semibold text-navy/60 mb-1">
-                  <span>Progress</span>
-                  <span id="home-progress-words-text">0%</span>
+              <div class="mt-2">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <span id="home-progress-words-text" class="text-base sm:text-lg font-extrabold text-sage">0% done</span>
+                  <span id="home-progress-words-pending-text" class="text-xs sm:text-sm font-semibold text-navy/50">100% left</span>
                 </div>
-                <div class="w-full h-1.5 bg-creamDark rounded-full overflow-hidden">
+                <div class="w-full h-2 bg-creamDark rounded-full overflow-hidden">
                   <div id="home-progress-words-bar" class="h-full bg-sage rounded-full" style="width: 0%"></div>
                 </div>
               </div>
             </div>
-            <div class="mt-5 pt-4 border-t border-softBorder flex items-center justify-between text-sage font-bold">
+            <div class="mt-3 pt-2 border-t border-softBorder flex items-center justify-between text-sage font-bold">
               <span>Start Exercise</span>
               <span class="text-xl">→</span>
             </div>
           </button>
 
           <!-- Card 5: Hindi Comprehension -->
-          <button onclick="navigateTo('hindi')" class="warm-card warm-card-interactive rounded-3xl p-6 text-left flex flex-col justify-between h-full bg-gradient-to-r from-white to-amberLight/40">
+          <button onclick="navigateTo('hindi')" class="warm-card warm-card-interactive rounded-2xl p-4 text-left flex flex-col justify-between h-full bg-gradient-to-r from-white to-amberLight/40">
             <div>
-              <div class="flex items-start justify-between gap-3 mb-4">
-                <div class="w-14 h-14 rounded-2xl bg-amberLight border border-amberWarm/25 flex items-center justify-center text-3xl">
+              <div class="flex items-start justify-between gap-2 mb-2">
+                <div class="w-10 h-10 rounded-xl bg-amberLight border border-amberWarm/25 flex items-center justify-center text-xl">
                   📖
                 </div>
                 <span id="badge-home-hindi" class="hidden px-3 py-1 rounded-full text-xs font-bold bg-sage text-white">
                   ✓ Done Today
                 </span>
               </div>
-              <h4 class="font-hindi text-2xl font-bold text-navy mb-2">Hindi Comprehension — हिंदी पठन</h4>
-              <p class="text-navy/80 text-base leading-relaxed font-hindi">
+              <h4 class="font-hindi text-lg font-bold text-navy mb-1">Hindi Comprehension — हिंदी पठन</h4>
+              <p class="text-navy/80 text-sm leading-snug line-clamp-2 font-hindi">
                 छोटे, सरल और रोचक हिंदी अनुच्छेद पढ़ें और उन पर आधारित आसान प्रश्नों के उत्तर दें। (Read warm everyday Hindi stories and answer simple comprehension questions.)
               </p>
-              <div class="mt-3">
-                <div class="flex items-center justify-between text-xs font-semibold text-navy/60 mb-1">
-                  <span>Progress</span>
-                  <span id="home-progress-hindi-text">0%</span>
+              <div class="mt-2">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <span id="home-progress-hindi-text" class="text-base sm:text-lg font-extrabold text-amberWarm">0% done</span>
+                  <span id="home-progress-hindi-pending-text" class="text-xs sm:text-sm font-semibold text-navy/50">100% left</span>
                 </div>
-                <div class="w-full h-1.5 bg-creamDark rounded-full overflow-hidden">
+                <div class="w-full h-2 bg-creamDark rounded-full overflow-hidden">
                   <div id="home-progress-hindi-bar" class="h-full bg-amberWarm rounded-full" style="width: 0%"></div>
                 </div>
               </div>
             </div>
-            <div class="mt-5 pt-4 border-t border-softBorder flex items-center justify-between text-amberWarm font-bold">
+            <div class="mt-3 pt-2 border-t border-softBorder flex items-center justify-between text-amberWarm font-bold">
               <span>Start Reading • पढ़ना शुरू करें</span>
               <span class="text-xl">→</span>
             </div>
           </button>
 
           <!-- Card 6: Pattern & Shape Repeat -->
-          <button onclick="navigateTo('patterns')" class="warm-card warm-card-interactive rounded-3xl p-6 text-left flex flex-col justify-between h-full">
+          <button onclick="navigateTo('patterns')" class="warm-card warm-card-interactive rounded-2xl p-4 text-left flex flex-col justify-between h-full">
             <div>
-              <div class="flex items-start justify-between gap-3 mb-4">
-                <div class="w-14 h-14 rounded-2xl bg-sageLight border border-sage/20 flex items-center justify-center text-3xl">
+              <div class="flex items-start justify-between gap-2 mb-2">
+                <div class="w-10 h-10 rounded-xl bg-sageLight border border-sage/20 flex items-center justify-center text-xl">
                   🔷
                 </div>
                 <span id="badge-home-patterns" class="hidden px-3 py-1 rounded-full text-xs font-bold bg-sage text-white">
                   ✓ Done Today
                 </span>
               </div>
-              <h4 class="font-serif text-2xl font-bold text-navy mb-2">Pattern & Shape Repeat</h4>
-              <p class="text-navy/80 text-base leading-relaxed">
+              <h4 class="font-serif text-lg font-bold text-navy mb-1">Pattern & Shape Repeat</h4>
+              <p class="text-navy/80 text-sm leading-snug line-clamp-2">
                 Watch a calm sequence of shapes appear one by one, then tap them back in the same order.
               </p>
-              <div class="mt-3">
-                <div class="flex items-center justify-between text-xs font-semibold text-navy/60 mb-1">
-                  <span>Progress</span>
-                  <span id="home-progress-patterns-text">0%</span>
+              <div class="mt-2">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <span id="home-progress-patterns-text" class="text-base sm:text-lg font-extrabold text-sage">0% done</span>
+                  <span id="home-progress-patterns-pending-text" class="text-xs sm:text-sm font-semibold text-navy/50">100% left</span>
                 </div>
-                <div class="w-full h-1.5 bg-creamDark rounded-full overflow-hidden">
+                <div class="w-full h-2 bg-creamDark rounded-full overflow-hidden">
                   <div id="home-progress-patterns-bar" class="h-full bg-sage rounded-full" style="width: 0%"></div>
                 </div>
               </div>
             </div>
-            <div class="mt-5 pt-4 border-t border-softBorder flex items-center justify-between text-sage font-bold">
+            <div class="mt-3 pt-2 border-t border-softBorder flex items-center justify-between text-sage font-bold">
               <span>Start Exercise</span>
               <span class="text-xl">→</span>
             </div>
           </button>
 
           <!-- Card 7: Sudoku -->
-          <button onclick="navigateTo('sudoku')" class="warm-card warm-card-interactive rounded-3xl p-6 text-left flex flex-col justify-between h-full">
+          <button onclick="navigateTo('sudoku')" class="warm-card warm-card-interactive rounded-2xl p-4 text-left flex flex-col justify-between h-full">
             <div>
-              <div class="flex items-start justify-between gap-3 mb-4">
-                <div class="w-14 h-14 rounded-2xl bg-creamDark border border-navy/15 flex items-center justify-center text-3xl">
+              <div class="flex items-start justify-between gap-2 mb-2">
+                <div class="w-10 h-10 rounded-xl bg-creamDark border border-navy/15 flex items-center justify-center text-xl">
                   🔢
                 </div>
                 <span id="badge-home-sudoku" class="hidden px-3 py-1 rounded-full text-xs font-bold bg-sage text-white">
                   ✓ Done Today
                 </span>
               </div>
-              <h4 class="font-serif text-2xl font-bold text-navy mb-2">Sudoku</h4>
-              <p class="text-navy/80 text-base leading-relaxed">
+              <h4 class="font-serif text-lg font-bold text-navy mb-1">Sudoku</h4>
+              <p class="text-navy/80 text-sm leading-snug line-clamp-2">
                 Fill in the missing numbers so each row (and box, once unlocked) has every number once.
               </p>
-              <div class="mt-3">
-                <div class="flex items-center justify-between text-xs font-semibold text-navy/60 mb-1">
-                  <span>Progress</span>
-                  <span id="home-progress-sudoku-text">0%</span>
+              <div class="mt-2">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <span id="home-progress-sudoku-text" class="text-base sm:text-lg font-extrabold text-tealDeep">0% done</span>
+                  <span id="home-progress-sudoku-pending-text" class="text-xs sm:text-sm font-semibold text-navy/50">100% left</span>
                 </div>
-                <div class="w-full h-1.5 bg-creamDark rounded-full overflow-hidden">
+                <div class="w-full h-2 bg-creamDark rounded-full overflow-hidden">
                   <div id="home-progress-sudoku-bar" class="h-full bg-tealDeep rounded-full" style="width: 0%"></div>
                 </div>
               </div>
             </div>
-            <div class="mt-5 pt-4 border-t border-softBorder flex items-center justify-between text-tealDeep font-bold">
+            <div class="mt-3 pt-2 border-t border-softBorder flex items-center justify-between text-tealDeep font-bold">
               <span>Start Exercise</span>
               <span class="text-xl">→</span>
             </div>
           </button>
 
           <!-- Card 8: General Knowledge -->
-          <button onclick="navigateTo('gk')" class="warm-card warm-card-interactive rounded-3xl p-6 text-left flex flex-col justify-between h-full">
+          <button onclick="navigateTo('gk')" class="warm-card warm-card-interactive rounded-2xl p-4 text-left flex flex-col justify-between h-full">
             <div>
-              <div class="flex items-start justify-between gap-3 mb-4">
-                <div class="w-14 h-14 rounded-2xl bg-sageLight border border-sage/20 flex items-center justify-center text-3xl">
+              <div class="flex items-start justify-between gap-2 mb-2">
+                <div class="w-10 h-10 rounded-xl bg-sageLight border border-sage/20 flex items-center justify-center text-xl">
                   🌍
                 </div>
                 <span id="badge-home-gk" class="hidden px-3 py-1 rounded-full text-xs font-bold bg-sage text-white">
                   ✓ Done Today
                 </span>
               </div>
-              <h4 class="font-serif text-2xl font-bold text-navy mb-2">General Knowledge</h4>
-              <p class="text-navy/80 text-base leading-relaxed">
+              <h4 class="font-serif text-lg font-bold text-navy mb-1">General Knowledge</h4>
+              <p class="text-navy/80 text-sm leading-snug line-clamp-2">
                 Test yourself on geography, history, science, and current affairs with friendly multiple-choice questions.
               </p>
-              <div class="mt-3">
-                <div class="flex items-center justify-between text-xs font-semibold text-navy/60 mb-1">
-                  <span>Progress</span>
-                  <span id="home-progress-gk-text">0%</span>
+              <div class="mt-2">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <span id="home-progress-gk-text" class="text-base sm:text-lg font-extrabold text-sage">0% done</span>
+                  <span id="home-progress-gk-pending-text" class="text-xs sm:text-sm font-semibold text-navy/50">100% left</span>
                 </div>
-                <div class="w-full h-1.5 bg-creamDark rounded-full overflow-hidden">
+                <div class="w-full h-2 bg-creamDark rounded-full overflow-hidden">
                   <div id="home-progress-gk-bar" class="h-full bg-sage rounded-full" style="width: 0%"></div>
                 </div>
               </div>
             </div>
-            <div class="mt-5 pt-4 border-t border-softBorder flex items-center justify-between text-sage font-bold">
+            <div class="mt-3 pt-2 border-t border-softBorder flex items-center justify-between text-sage font-bold">
               <span>Start Exercise</span>
               <span class="text-xl">→</span>
             </div>

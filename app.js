@@ -676,8 +676,10 @@
 
         const pct = getExerciseCompletionPercent(key);
         const textEl = document.getElementById(`home-progress-${key}-text`);
+        const pendingEl = document.getElementById(`home-progress-${key}-pending-text`);
         const barEl = document.getElementById(`home-progress-${key}-bar`);
-        if (textEl) textEl.textContent = `${pct}%`;
+        if (textEl) textEl.textContent = `${pct}% done`;
+        if (pendingEl) pendingEl.textContent = `${100 - pct}% left`;
         if (barEl) barEl.style.width = `${pct}%`;
       });
 
@@ -4035,21 +4037,32 @@
         // estimate at least 1 attempt so old activity doesn't show "Expected" as 0.
         if (attempts === 0 && score > 0) attempts = 1;
         const expected = attempts * (MAX_PER_ROUND[ex.key] || 0);
+        const percent = expected > 0 ? Math.round((score / expected) * 100) : 0;
         const completed = doneObj[ex.key] ? '✓ Yes' : '— Not yet';
         return `
           <tr class="border-b border-softBorder/60">
             <td class="py-1.5 pr-4 text-navy/85">${ex.icon} ${ex.label}</td>
             <td class="py-1.5 pr-4">${completed}</td>
             <td class="py-1.5 pr-4 font-semibold text-navy">${score} / ${expected}</td>
+            <td class="py-1.5 pr-4">${percent}%</td>
             <td class="py-1.5 pr-4">${attempts}</td>
           </tr>
         `;
       }).join('');
 
+      // One line summarizing which level each exercise is unlocked up to, so
+      // the admin doesn't have to click Unlock/Reset just to see where a
+      // user currently stands.
+      const levelsLine = EXERCISE_LABELS.map(ex => {
+        const level = (d.exerciseLevel && d.exerciseLevel[ex.key]) || 1;
+        const atMax = level >= MAX_EXERCISE_LEVEL;
+        return `${ex.icon} ${ex.label}: L${level}/${MAX_EXERCISE_LEVEL}${atMax ? ' ✓' : ' 🔒'}`;
+      }).join(' &nbsp;·&nbsp; ');
+
       return `
         <tr id="${rowId}" class="hidden bg-cream/60">
           <td colspan="7" class="py-4 px-4">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
               <p class="text-sm font-bold text-navy">
                 Pending today: ${pendingLabels.length ? pendingLabels.join(', ') : 'All exercises completed today! 🎉'}
               </p>
@@ -4065,6 +4078,7 @@
                 </button>
               </div>
             </div>
+            <p class="text-xs text-navy/70 mb-3">${levelsLine}</p>
             <div id="admin-confirm-${rowId}" class="hidden mb-3"></div>
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse text-sm">
@@ -4073,6 +4087,7 @@
                     <th class="py-1.5 pr-4 font-bold text-navy/70">Activity</th>
                     <th class="py-1.5 pr-4 font-bold text-navy/70">Completed Today</th>
                     <th class="py-1.5 pr-4 font-bold text-navy/70">Score / Expected (lifetime)</th>
+                    <th class="py-1.5 pr-4 font-bold text-navy/70">% Complete</th>
                     <th class="py-1.5 pr-4 font-bold text-navy/70">Attempts (lifetime)</th>
                   </tr>
                 </thead>
