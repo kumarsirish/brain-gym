@@ -4015,7 +4015,16 @@
       return `${day}-${month}-${dt.getFullYear()} ${hours}:${minutes}`;
     }
 
+    // Emails are embedded inside inline onclick="...('...')" attributes below.
+    // A stray backslash or quote in a saved email (e.g. a malformed doc id
+    // like "user@example.com\") would otherwise break out of the JS string
+    // literal and silently fail the whole handler — escape first.
+    function escapeForInlineJs(str) {
+      return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
     function renderAdminActivityDetail(d, rowId, email) {
+      const jsEmail = escapeForInlineJs(email);
       const doneObj = d.todayDone || {};
       const pendingLabels = EXERCISE_LABELS.filter(ex => !doneObj[ex.key]).map(ex => ex.label);
 
@@ -4045,13 +4054,13 @@
                 Pending today: ${pendingLabels.length ? pendingLabels.join(', ') : 'All exercises completed today! 🎉'}
               </p>
               <div class="flex flex-wrap gap-2">
-                <button onclick="adminUnlockAllLevelsForUser('${email}')" class="px-3 py-1.5 rounded-lg bg-amberWarm text-white text-xs font-semibold hover:opacity-90 transition shrink-0">
+                <button onclick="adminUnlockAllLevelsForUser('${jsEmail}')" class="px-3 py-1.5 rounded-lg bg-amberWarm text-white text-xs font-semibold hover:opacity-90 transition shrink-0">
                   🔓 Unlock All Levels
                 </button>
-                <button onclick="adminShowResetLevelConfirm('${rowId}', '${email}')" class="px-3 py-1.5 rounded-lg bg-white border-2 border-softBorder text-navy text-xs font-semibold hover:bg-creamDark transition shrink-0">
+                <button onclick="adminShowResetLevelConfirm('${rowId}', '${jsEmail}')" class="px-3 py-1.5 rounded-lg bg-white border-2 border-softBorder text-navy text-xs font-semibold hover:bg-creamDark transition shrink-0">
                   ↺ Reset Level Progress
                 </button>
-                <button onclick="adminShowDeleteConfirm('${rowId}', '${email}')" class="px-3 py-1.5 rounded-lg bg-white border-2 border-amberWarm/50 text-amberWarm text-xs font-semibold hover:bg-amberLight transition shrink-0">
+                <button onclick="adminShowDeleteConfirm('${rowId}', '${jsEmail}')" class="px-3 py-1.5 rounded-lg bg-white border-2 border-amberWarm/50 text-amberWarm text-xs font-semibold hover:bg-amberLight transition shrink-0">
                   🗑️ Delete User
                 </button>
               </div>
@@ -4114,11 +4123,12 @@
       if (!ADMIN_EMAILS.includes(currentUserEmail)) return;
       const container = document.getElementById(`admin-confirm-${rowId}`);
       if (!container) return;
+      const jsEmail = escapeForInlineJs(email);
       container.classList.remove('hidden');
       container.innerHTML = `
         <div class="flex flex-wrap items-center gap-2 bg-amberLight border-2 border-amberWarm/40 rounded-xl p-2.5">
           <span class="text-sm font-semibold text-navy">Reset ${email}'s level progress back to Level 1 on every exercise?</span>
-          <button onclick="adminResetLevelProgressForUser('${email}', '${rowId}')" class="px-3 py-1.5 rounded-lg bg-amberWarm text-white text-xs font-bold hover:opacity-90 transition">
+          <button onclick="adminResetLevelProgressForUser('${jsEmail}', '${rowId}')" class="px-3 py-1.5 rounded-lg bg-amberWarm text-white text-xs font-bold hover:opacity-90 transition">
             Yes, Reset
           </button>
           <button onclick="document.getElementById('admin-confirm-${rowId}').classList.add('hidden')" class="px-3 py-1.5 rounded-lg bg-white border-2 border-softBorder text-navy text-xs font-semibold hover:bg-creamDark transition">
@@ -4132,11 +4142,12 @@
       if (!ADMIN_EMAILS.includes(currentUserEmail)) return;
       const container = document.getElementById(`admin-confirm-${rowId}`);
       if (!container) return;
+      const jsEmail = escapeForInlineJs(email);
       container.classList.remove('hidden');
       container.innerHTML = `
         <div class="flex flex-wrap items-center gap-2 bg-amberLight border-2 border-amberWarm/40 rounded-xl p-2.5">
           <span class="text-sm font-semibold text-navy">Permanently delete all of ${email}'s saved data? This cannot be undone.</span>
-          <button onclick="adminDeleteUser('${email}')" class="px-3 py-1.5 rounded-lg bg-amberWarm text-white text-xs font-bold hover:opacity-90 transition">
+          <button onclick="adminDeleteUser('${jsEmail}')" class="px-3 py-1.5 rounded-lg bg-amberWarm text-white text-xs font-bold hover:opacity-90 transition">
             Yes, Delete
           </button>
           <button onclick="document.getElementById('admin-confirm-${rowId}').classList.add('hidden')" class="px-3 py-1.5 rounded-lg bg-white border-2 border-softBorder text-navy text-xs font-semibold hover:bg-creamDark transition">
