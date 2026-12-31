@@ -71,22 +71,25 @@
   <!-- ================= HEADER & NAVIGATION ================= -->
   <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b-2 border-softBorder shadow-sm">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3">
-      <!-- Top row: Logo + Font Size Toggle -->
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <button onclick="navigateTo('home')" class="flex items-center gap-3 text-left group rounded-xl p-1 -ml-1">
+      <!-- Single row: Logo + User chip + Score + Font Size Toggle. flex-nowrap
+           keeps everything on one line; overflow-x-auto lets it scroll sideways
+           on very narrow screens instead of wrapping to a second row. -->
+      <div class="flex flex-nowrap items-center justify-between gap-3 overflow-x-auto">
+        <button onclick="navigateTo('home')" class="flex items-center gap-3 text-left group rounded-xl p-1 -ml-1 shrink-0">
           <div class="w-11 h-11 rounded-2xl bg-sageLight border-2 border-sage/30 flex items-center justify-center text-2xl shrink-0">
             🌿
           </div>
           <div>
-            <h1 class="font-serif text-xl sm:text-2xl font-bold text-navy leading-tight group-hover:text-sage transition-colors">
+            <h1 class="font-serif text-xl sm:text-2xl font-bold text-navy leading-tight group-hover:text-sage transition-colors flex items-baseline gap-2">
               Brain Gym
+              <span id="app-version" class="text-[10px] font-sans font-medium text-navy/50"></span>
             </h1>
             <p class="text-xs text-navy/70 font-medium hidden sm:block">Daily Memory & Mind Wellness</p>
           </div>
         </button>
 
         <!-- Right side: Total Score Pill + Accessible Font Size Controls -->
-        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <div class="flex flex-nowrap items-center gap-2 sm:gap-3 shrink-0">
           <div class="flex items-center gap-1.5 bg-creamDark px-3 py-1.5 rounded-2xl border border-softBorder" id="user-info-chip">
             <span class="text-xs sm:text-sm text-navy/70 font-medium truncate max-w-[140px]" id="user-info-email"></span>
             <button onclick="logoutUser()" class="text-xs font-bold text-amberWarm hover:underline">Switch</button>
