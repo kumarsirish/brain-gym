@@ -4260,11 +4260,26 @@
       }
     }
 
+    // Shows the app version and release date in the header, read from
+    // version.json, which is bumped automatically on every push to main.
+    async function loadVersionInfo() {
+      const versionEl = document.getElementById('app-version');
+      if (!versionEl) return;
+      try {
+        const res = await fetch('version.json', { cache: 'no-store' });
+        const info = await res.json();
+        versionEl.textContent = `v${info.version} · ${info.date}`;
+      } catch (e) {
+        // Gracefully hide if version.json isn't reachable
+      }
+    }
+
     // ---------------------------------------------------------
     // 10. INITIALIZE ON LOAD
     // ---------------------------------------------------------
     window.addEventListener('DOMContentLoaded', () => {
       setFontSize(appData.fontSize || 'normal');
+      loadVersionInfo();
       if (currentUserEmail) {
         bootWithEmail(currentUserEmail);
       } else {

@@ -1,0 +1,39 @@
+name: Bump version
+
+# Runs on every push to main, except pushes that only touch version.json
+# (i.e. this workflow's own commits) — that path-ignore is what stops it
+# from re-triggering itself in a loop.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - version.json
+
+permissions:
+  contents: write
+
+jobs:
+  bump-version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bump version and set release date
+        run: |
+          CURRENT=$(python3 -c "import json; print(json.load(open('version.json'))['version'])")
+          NEW=$(python3 -c "print(f'{float(\"$CURRENT\") + 0.1:.1f}')")
+          TODAY=$(date +"%d-%b-%Y")
+          python3 -c "
+          import json
+          json.dump({'version': '$NEW', 'date': '$TODAY'}, open('version.json', 'w'), indent=2)
+          open('version.json', 'a').write('\n')
+          "
+          echo "NEW_VERSION=$NEW" >> "$GITHUB_ENV"
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add version.json
+          git commit -m "Bump version to ${NEW_VERSION}"
+          git push
