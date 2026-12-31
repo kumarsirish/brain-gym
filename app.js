@@ -35,6 +35,7 @@
           patterns: 0,
           sudoku: 0,
           gk: 0,
+          stroop: 0,
         },
         attemptsByExercise: {
           memory: 0,
@@ -45,6 +46,7 @@
           patterns: 0,
           sudoku: 0,
           gk: 0,
+          stroop: 0,
         },
         bestMemoryMovesEasy: null,
         bestMemoryScore: 0,
@@ -62,8 +64,10 @@
         bestPatternSpan: 3,
         bestSudokuScore: 0,
         bestSudokuSolved: 0,
+        bestStroopScore: 0,
         numberMaxLevelClears: 0,
         patternMaxLevelClears: 0,
+        stroopMaxLevelClears: 0,
         exerciseLevel: {
           memory: 1,
           shopping: 1,
@@ -73,6 +77,7 @@
           patterns: 1,
           sudoku: 1,
           gk: 1,
+          stroop: 1,
         },
         todayDate: getTodayKey(),
         todayDone: {
@@ -84,6 +89,7 @@
           patterns: false,
           sudoku: false,
           gk: false,
+          stroop: false,
         },
         wordsSolvedToday: 0,
         habitsToday: {
@@ -564,7 +570,7 @@
       if (view !== 'shopping') clearShoppingTimer();
 
       // Hide all views
-      ['home', 'memory', 'shopping', 'numbers', 'words', 'hindi', 'patterns', 'sudoku', 'gk', 'progress', 'admin'].forEach(v => {
+      ['home', 'memory', 'shopping', 'numbers', 'words', 'hindi', 'patterns', 'sudoku', 'gk', 'stroop', 'progress', 'admin'].forEach(v => {
         const el = document.getElementById(`view-${v}`);
         if (el) el.classList.add('hidden');
       });
@@ -610,6 +616,7 @@
       if (view === 'words' && !wordState.initialized) loadCurrentWord();
       if (view === 'hindi' && !hindiState.initialized) loadHindiStory(getNextUnreadHindiIndex());
       if (view === 'gk' && !gkState.initialized) loadGkSet(getNextUnreadGkIndex());
+      if (view === 'stroop') updateStroopUI();
       if (view === 'progress') renderProgressView();
       if (view === 'admin') renderAdminView();
       if (view === 'home') updateTopScorerBadge();
@@ -654,6 +661,8 @@
           return level >= 2 ? 100 : Math.round(((appData.patternMaxLevelClears || 0) / 3) * 100);
         case 'sudoku':
           return level >= 2 ? 100 : Math.round(((appData.bestSudokuSolved || 0) / 3) * 100);
+        case 'stroop':
+          return level >= 2 ? 100 : Math.round(((appData.stroopMaxLevelClears || 0) / 3) * 100);
         default:
           return 0;
       }
@@ -668,7 +677,7 @@
       document.getElementById('home-streak').textContent = appData.streak;
       document.getElementById('home-today-count').textContent = `${doneCount}/${Object.keys(doneObj).length}`;
 
-      ['memory', 'shopping', 'numbers', 'words', 'hindi', 'patterns', 'sudoku', 'gk'].forEach(key => {
+      ['memory', 'shopping', 'numbers', 'words', 'hindi', 'patterns', 'sudoku', 'gk', 'stroop'].forEach(key => {
         const badge = document.getElementById(`badge-home-${key}`);
         if (badge) {
           badge.classList.toggle('hidden', !doneObj[key]);
@@ -3794,6 +3803,123 @@
     }
 
     // ---------------------------------------------------------
+    // 7b. EXERCISE 9: STROOP NAMING
+    // ---------------------------------------------------------
+    // Each round shows a color NAME printed in a mismatched INK color; the
+    // player must tap the ink color, not the word — the classic Stroop
+    // inhibition/switching task. No fixed content list (like Numbers and
+    // Patterns), so it levels up adaptively by offering more colors to
+    // choose from as the player clears more rounds.
+    const STROOP_COLORS = [
+      { name: 'Red', hex: '#dc2626' },
+      { name: 'Blue', hex: '#2563eb' },
+      { name: 'Green', hex: '#16a34a' },
+      { name: 'Yellow', hex: '#ca8a04' },
+      { name: 'Purple', hex: '#9333ea' },
+      { name: 'Orange', hex: '#ea580c' },
+    ];
+    const STROOP_LEVEL_COLOR_COUNT = { 1: 4, 2: 5, 3: 6 };
+
+    let stroopState = {
+      initialized: false,
+      round: 1,
+      wordColorIdx: 0,
+      inkColorIdx: 0,
+      answered: false,
+    };
+
+    function updateStroopUI() {
+      if (!stroopState.initialized) {
+        startStroopRound();
+        return;
+      }
+      const roundBadge = document.getElementById('stroop-round-badge');
+      if (roundBadge) roundBadge.textContent = `Round ${stroopState.round}`;
+      const levelBadge = document.getElementById('stroop-level-badge');
+      if (levelBadge) levelBadge.textContent = levelBadgeText('stroop', appData.stroopMaxLevelClears);
+    }
+
+    function startStroopRound() {
+      stroopState.initialized = true;
+      stroopState.answered = false;
+      document.getElementById('stroop-feedback').classList.add('hidden');
+      document.getElementById('stroop-round-badge').textContent = `Round ${stroopState.round}`;
+      document.getElementById('stroop-level-badge').textContent = levelBadgeText('stroop', appData.stroopMaxLevelClears);
+
+      const level = appData.exerciseLevel.stroop || 1;
+      const colorCount = STROOP_LEVEL_COLOR_COUNT[level] || STROOP_LEVEL_COLOR_COUNT[MAX_EXERCISE_LEVEL];
+      const activeIdxs = shuffleArray(STROOP_COLORS.map((_, i) => i)).slice(0, colorCount);
+
+      const wordIdx = activeIdxs[Math.floor(Math.random() * activeIdxs.length)];
+      let inkIdx = activeIdxs[Math.floor(Math.random() * activeIdxs.length)];
+      while (inkIdx === wordIdx) {
+        inkIdx = activeIdxs[Math.floor(Math.random() * activeIdxs.length)];
+      }
+      stroopState.wordColorIdx = wordIdx;
+      stroopState.inkColorIdx = inkIdx;
+
+      const wordDisplay = document.getElementById('stroop-word-display');
+      wordDisplay.textContent = STROOP_COLORS[wordIdx].name;
+      wordDisplay.style.color = STROOP_COLORS[inkIdx].hex;
+
+      const optionsEl = document.getElementById('stroop-options');
+      optionsEl.innerHTML = shuffleArray(activeIdxs).map(idx => `
+        <button
+          onclick="selectStroopColor(${idx})"
+          id="stroop-opt-${idx}"
+          style="background-color: ${STROOP_COLORS[idx].hex}"
+          class="py-4 rounded-xl text-white font-bold text-base shadow-sm hover:opacity-90 active:scale-95 transition"
+        >
+          ${STROOP_COLORS[idx].name}
+        </button>
+      `).join('');
+    }
+
+    function nextStroopRound() {
+      stroopState.round += 1;
+      startStroopRound();
+    }
+
+    function selectStroopColor(idx) {
+      if (stroopState.answered) return;
+      stroopState.answered = true;
+      trackAttempt('stroop');
+
+      document.querySelectorAll('#stroop-options button').forEach(btn => { btn.disabled = true; });
+      const correctBtn = document.getElementById(`stroop-opt-${stroopState.inkColorIdx}`);
+      if (correctBtn) correctBtn.classList.add('ring-4', 'ring-navy');
+
+      const fb = document.getElementById('stroop-feedback');
+      const title = document.getElementById('stroop-feedback-title');
+      const text = document.getElementById('stroop-feedback-text');
+      fb.classList.remove('hidden');
+
+      const inkName = STROOP_COLORS[stroopState.inkColorIdx].name;
+      if (idx === stroopState.inkColorIdx) {
+        const pts = 10;
+        addPoints('stroop', pts, 'bestStroopScore', pts);
+        fb.className = 'rounded-xl p-3 text-center space-y-1.5 border-2 bg-sageLight border-sage/40';
+        title.textContent = 'Correct! 🎉';
+        text.textContent = `The ink color was ${inkName} and you named it right — +${pts} points! ⭐`;
+
+        const stroopLevel = appData.exerciseLevel.stroop || 1;
+        if (stroopLevel < MAX_EXERCISE_LEVEL) {
+          appData.stroopMaxLevelClears = (appData.stroopMaxLevelClears || 0) + 1;
+          if (appData.stroopMaxLevelClears >= adaptiveLevelThreshold(stroopLevel)) {
+            appData.exerciseLevel.stroop = stroopLevel + 1;
+            showLevelUpToast(`🎉 Level ${appData.exerciseLevel.stroop} Unlocked — Stroop Naming! More colors to tell apart.`);
+          }
+        }
+        recordExerciseCompletion('stroop');
+      } else {
+        fb.className = 'rounded-xl p-3 text-center space-y-1.5 border-2 bg-amberLight border-amberWarm/40';
+        title.textContent = 'Not Quite — Good Effort! 🌱';
+        text.textContent = `You tapped ${STROOP_COLORS[idx].name}, but the ink color was ${inkName}. Remember: name the color you SEE, not the word you read.`;
+        saveData();
+      }
+    }
+
+    // ---------------------------------------------------------
     // 8. PROGRESS, SCOREBOARD & DAILY HABITS
     // ---------------------------------------------------------
     const DAILY_HABITS = [
@@ -3813,6 +3939,7 @@
       { key: 'patterns', icon: '🔷', label: 'Pattern & Shape Repeat' },
       { key: 'sudoku', icon: '🔢', label: 'Sudoku 8×8' },
       { key: 'gk', icon: '🌍', label: 'General Knowledge' },
+      { key: 'stroop', icon: '🎨', label: 'Stroop Naming' },
     ];
 
     // Max points achievable in a single round of each exercise — used as the
@@ -3828,6 +3955,7 @@
       patterns: 40,
       sudoku: 94,
       gk: 65,
+      stroop: 10,
     };
 
     function renderProgressView() {
@@ -4125,7 +4253,7 @@
         remote.exerciseLevel = {
           memory: MAX_EXERCISE_LEVEL, shopping: MAX_EXERCISE_LEVEL, numbers: MAX_EXERCISE_LEVEL,
           words: MAX_EXERCISE_LEVEL, hindi: MAX_EXERCISE_LEVEL, patterns: MAX_EXERCISE_LEVEL,
-          sudoku: MAX_EXERCISE_LEVEL, gk: MAX_EXERCISE_LEVEL,
+          sudoku: MAX_EXERCISE_LEVEL, gk: MAX_EXERCISE_LEVEL, stroop: MAX_EXERCISE_LEVEL,
         };
         await window.fbSaveUserData(email, remote);
         setAdminStatus(`✅ All levels unlocked for ${email}. They'll see it next time they open the app.`);
@@ -4181,7 +4309,7 @@
           return;
         }
         remote.exerciseLevel = {
-          memory: 1, shopping: 1, numbers: 1, words: 1, hindi: 1, patterns: 1, sudoku: 1, gk: 1,
+          memory: 1, shopping: 1, numbers: 1, words: 1, hindi: 1, patterns: 1, sudoku: 1, gk: 1, stroop: 1,
         };
         remote.memoryThemeScores = {};
         remote.shoppingListScores = {};
@@ -4192,6 +4320,7 @@
         remote.numberMaxLevelClears = 0;
         remote.patternMaxLevelClears = 0;
         remote.bestSudokuSolved = 0;
+        remote.stroopMaxLevelClears = 0;
         if (remote.rotation) remote.rotation.hindiCompletedStories = [];
 
         await window.fbSaveUserData(email, remote);

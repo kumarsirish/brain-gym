@@ -164,6 +164,10 @@
           <span class="text-xl sm:text-2xl">🌍</span>
           <span>GK</span>
         </button>
+        <button onclick="navigateTo('stroop')" data-nav="stroop" class="nav-btn flex flex-col items-center gap-1 w-full px-2 py-2.5 rounded-xl font-semibold text-xs sm:text-sm text-center transition-all border-2">
+          <span class="text-xl sm:text-2xl">🎨</span>
+          <span>Stroop</span>
+        </button>
         <button onclick="navigateTo('progress')" data-nav="progress" class="nav-btn flex flex-col items-center gap-1 w-full px-2 py-2.5 rounded-xl font-semibold text-xs sm:text-sm text-center transition-all border-2">
           <span class="text-xl sm:text-2xl">📊</span>
           <span>Progress</span>
@@ -460,6 +464,37 @@
               </div>
             </div>
             <div class="mt-3 pt-2 border-t border-softBorder flex items-center justify-between text-sage font-bold">
+              <span>Start Exercise</span>
+              <span class="text-xl">→</span>
+            </div>
+          </button>
+
+          <!-- Card 9: Stroop Naming -->
+          <button onclick="navigateTo('stroop')" class="warm-card warm-card-interactive rounded-2xl p-4 text-left flex flex-col justify-between h-full">
+            <div>
+              <div class="flex items-start justify-between gap-2 mb-2">
+                <div class="w-10 h-10 rounded-xl bg-amberLight border border-amberWarm/20 flex items-center justify-center text-xl">
+                  🎨
+                </div>
+                <span id="badge-home-stroop" class="hidden px-3 py-1 rounded-full text-xs font-bold bg-sage text-white">
+                  ✓ Done Today
+                </span>
+              </div>
+              <h4 class="font-serif text-lg font-bold text-navy mb-1">Stroop Naming</h4>
+              <p class="text-navy/80 text-sm leading-snug line-clamp-2">
+                Say the ink color out loud, not the word, then tap the matching color to train inhibition and switching.
+              </p>
+              <div class="mt-2">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <span id="home-progress-stroop-text" class="text-base sm:text-lg font-extrabold text-amberWarm">0% done</span>
+                  <span id="home-progress-stroop-pending-text" class="text-xs sm:text-sm font-semibold text-navy/50">100% left</span>
+                </div>
+                <div class="w-full h-2 bg-creamDark rounded-full overflow-hidden">
+                  <div id="home-progress-stroop-bar" class="h-full bg-amberWarm rounded-full" style="width: 0%"></div>
+                </div>
+              </div>
+            </div>
+            <div class="mt-3 pt-2 border-t border-softBorder flex items-center justify-between text-amberWarm font-bold">
               <span>Start Exercise</span>
               <span class="text-xl">→</span>
             </div>
@@ -1026,6 +1061,48 @@
             </button>
             <button onclick="nextGkSet()" class="px-4 py-1.5 rounded-lg bg-sage text-white font-semibold text-sm hover:opacity-95 transition">
               Next Set →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======== VIEW 9c: EXERCISE 9 — STROOP NAMING ======== -->
+    <section id="view-stroop" class="hidden fade-in space-y-3">
+      <div class="warm-card rounded-3xl p-3 sm:p-5 space-y-3">
+        <div>
+          <h2 class="font-serif text-xl sm:text-2xl font-bold text-navy">Stroop Naming</h2>
+          <span id="stroop-round-badge" class="inline-block mt-1 px-2.5 py-1 rounded-lg bg-creamDark border border-navy/15 text-tealDeep font-semibold text-xs">
+            Round 1
+          </span>
+          <span id="stroop-level-badge" class="inline-block mt-1 ml-1 px-2.5 py-1 rounded-lg bg-amberLight border border-amberWarm/30 text-amberWarm font-semibold text-xs">
+            🔒 Level 2 Locked (0 / 3)
+          </span>
+        </div>
+
+        <p class="text-navy/80 text-sm bg-cream rounded-xl p-2.5 border border-softBorder">
+          Say the <strong>ink color</strong> out loud — not the printed word — then tap the matching color below.
+        </p>
+
+        <!-- Word Display -->
+        <div class="bg-white border-2 border-softBorder rounded-2xl p-6 text-center min-h-[110px] flex items-center justify-center">
+          <div id="stroop-word-display" class="text-4xl sm:text-5xl font-extrabold uppercase tracking-wide">
+            —
+          </div>
+        </div>
+
+        <!-- Color Options -->
+        <div id="stroop-options" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Feedback Banner -->
+        <div id="stroop-feedback" class="hidden rounded-xl p-3 text-center space-y-1.5 border-2">
+          <p id="stroop-feedback-title" class="font-serif text-lg font-bold text-navy"></p>
+          <p id="stroop-feedback-text" class="text-navy/85 text-sm"></p>
+          <div class="pt-1 flex flex-wrap items-center justify-center gap-2">
+            <button onclick="nextStroopRound()" class="px-4 py-1.5 rounded-lg bg-sage text-white font-semibold text-sm hover:opacity-95 transition">
+              Next →
             </button>
           </div>
         </div>
