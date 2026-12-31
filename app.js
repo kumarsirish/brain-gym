@@ -4075,17 +4075,27 @@
       `;
     }
 
+    // Admin action feedback always goes through here so it's impossible to
+    // miss: the status bar lives at the top of a potentially long user
+    // table, far above whatever row an admin just clicked a button on, so a
+    // plain textContent update can go unnoticed if it's scrolled out of view.
+    function setAdminStatus(message) {
+      const statusEl = document.getElementById('admin-status');
+      if (!statusEl) return;
+      statusEl.textContent = message;
+      statusEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
     async function adminUnlockAllLevelsForUser(email) {
       // Only the admin account can write another user's exerciseLevel — this
       // button only renders inside the admin-gated dashboard, but the check
       // is repeated here since the write itself should never run otherwise.
       if (!ADMIN_EMAILS.includes(currentUserEmail)) return;
 
-      const statusEl = document.getElementById('admin-status');
       try {
         const remote = await window.fbLoadUserData(email);
         if (!remote) {
-          if (statusEl) statusEl.textContent = `Could not find saved data for ${email}.`;
+          setAdminStatus(`Could not find saved data for ${email}.`);
           return;
         }
         remote.exerciseLevel = {
@@ -4094,9 +4104,9 @@
           sudoku: MAX_EXERCISE_LEVEL, gk: MAX_EXERCISE_LEVEL,
         };
         await window.fbSaveUserData(email, remote);
-        if (statusEl) statusEl.textContent = `✅ All levels unlocked for ${email}. They'll see it next time they open the app.`;
+        setAdminStatus(`✅ All levels unlocked for ${email}. They'll see it next time they open the app.`);
       } catch (e) {
-        if (statusEl) statusEl.textContent = `Could not unlock levels for ${email}: ${e.message || e}`;
+        setAdminStatus(`Could not unlock levels for ${email}: ${e.message || e}`);
       }
     }
 
@@ -4138,11 +4148,10 @@
 
     async function adminResetLevelProgressForUser(email, rowId) {
       if (!ADMIN_EMAILS.includes(currentUserEmail)) return;
-      const statusEl = document.getElementById('admin-status');
       try {
         const remote = await window.fbLoadUserData(email);
         if (!remote) {
-          if (statusEl) statusEl.textContent = `Could not find saved data for ${email}.`;
+          setAdminStatus(`Could not find saved data for ${email}.`);
           return;
         }
         remote.exerciseLevel = {
@@ -4160,25 +4169,24 @@
         if (remote.rotation) remote.rotation.hindiCompletedStories = [];
 
         await window.fbSaveUserData(email, remote);
-        if (statusEl) statusEl.textContent = `✅ Level progress reset to Level 1 for ${email}.`;
+        setAdminStatus(`✅ Level progress reset to Level 1 for ${email}.`);
         const confirmEl = document.getElementById(`admin-confirm-${rowId}`);
         if (confirmEl) confirmEl.classList.add('hidden');
       } catch (e) {
-        if (statusEl) statusEl.textContent = `Could not reset level progress for ${email}: ${e.message || e}`;
+        setAdminStatus(`Could not reset level progress for ${email}: ${e.message || e}`);
       }
     }
 
     async function adminDeleteUser(email) {
       if (!ADMIN_EMAILS.includes(currentUserEmail)) return;
-      const statusEl = document.getElementById('admin-status');
       try {
         await window.fbDeleteUser(email);
         // renderAdminView() resets admin-status while it reloads the table, so
         // the success message must be set after it finishes, not before.
         await renderAdminView();
-        if (statusEl) statusEl.textContent = `🗑️ Deleted ${email}.`;
+        setAdminStatus(`🗑️ Deleted ${email}.`);
       } catch (e) {
-        if (statusEl) statusEl.textContent = `Could not delete ${email}: ${e.message || e}`;
+        setAdminStatus(`Could not delete ${email}: ${e.message || e}`);
       }
     }
 
@@ -4188,8 +4196,7 @@
     // script run from a terminal. Equivalent to `npm run seed-content`.
     async function adminSyncContentToCloud() {
       if (!ADMIN_EMAILS.includes(currentUserEmail)) return;
-      const statusEl = document.getElementById('admin-status');
-      if (statusEl) statusEl.textContent = 'Syncing content to cloud...';
+      setAdminStatus('Syncing content to cloud...');
       try {
         await Promise.all([
           window.fbSaveContent('memoryThemes', { themes: DEFAULT_MEMORY_THEMES }),
@@ -4198,9 +4205,9 @@
           window.fbSaveContent('hindiStories', { stories: DEFAULT_HINDI_STORIES }),
           window.fbSaveContent('gkSets', { sets: DEFAULT_GK_SETS }),
         ]);
-        if (statusEl) statusEl.textContent = '✅ Content synced to cloud. Everyone will see the latest levels and passages next time they open the app.';
+        setAdminStatus('✅ Content synced to cloud. Everyone will see the latest levels and passages next time they open the app.');
       } catch (e) {
-        if (statusEl) statusEl.textContent = `Could not sync content: ${e.message || e}`;
+        setAdminStatus(`Could not sync content: ${e.message || e}`);
       }
     }
 
