@@ -54,3 +54,8 @@
       const snap = await getDoc(doc(db, 'content', contentId));
       return snap.exists() ? snap.data() : null;
     };
+
+    window.fbSaveContent = async function (contentId, data) {
+      await window.fbReady;
+      await setDoc(doc(db, 'content', contentId), data);
+    };
